@@ -1,0 +1,25 @@
+# ============================================================================
+# Esperanto ET-SoC-1 RVV — SLEIGH spec (skeleton).
+#
+# Status: PLACEHOLDER. The Esperanto ET-SoC-1 is a 1088-core RISC-V
+# accelerator built around "minion" cores, each implementing a
+# tensor-aware RVV with these notable deltas vs vanilla RVV 1.0:
+#
+#   - Tensor-tile load/store fast paths
+#   - Reduced-precision (Int4/Int8/FP8) dot-product intrinsics
+#   - Special minion-mesh broadcast/scatter primitives
+#
+# Public references:
+#   - "Esperanto ET-SoC-1: A 1088-Core RISC-V AI Accelerator" (Hot Chips 33)
+#   - Esperanto SDK docs (limited public release)
+# ============================================================================
+
+@include "rvv_base.sinc"
+
+define token instr32(32)
+    bits = (0,31)
+;
+
+:et_rvv_unk bits is bits {
+    RvvVendorOp();
+}

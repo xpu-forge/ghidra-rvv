@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language_definitions>
+
+  <!--
+    RISC-V Vector Extension (RVV) + matrix-extension language variants.
+
+    NOTE: Mainline Ghidra's RISC-V processor module already provides partial
+    RVV 1.0 coverage. The variants below are intended to (a) complete the
+    gaps in mainline RVV 1.0 handling (vsetvli/vsetivli semantics, mask
+    plumbing, segment loads/stores, indexed loads/stores), (b) cover the
+    in-flight matrix-extension proposals (no mainline coverage exists), and
+    (c) capture vendor-specific deltas for accelerator implementations.
+
+    Vendor variants currently scaffolded:
+      - 1.0       : ratified RVV 1.0 (improved/superset of mainline)
+      - Sifive    : SiFive Intelligence X-series (X280, X390, ...)
+      - Andes     : Andes V5 (AndeStar V5 RVV / NX27V / AX45MPV)
+      - Esperanto : Esperanto ET-SoC-1 (1088 minion RVV cores)
+      - Thead     : T-Head / Alibaba C906 / C910 — RVV 0.7.1 (pre-1.0 draft)
+      - Matrix    : placeholder for in-flight matrix-extension proposals
+                    (RISC-V Vector Matrix, RVM, T-Head matrix, SiFive matrix)
+
+    Endianness/size reflect the predominant 64-bit little-endian RVV target.
+    32-bit (rv32) variants can be added later if needed.
+  -->
+
+  <language processor="RVV"
+           endian="little"
+           size="64"
+           variant="1.0"
+           version="0.1"
+           slafile="rvv_1_0.sla"
+           processorspec="rvv.pspec"
+           id="RVV:LE:64:1.0">
+    <description>RISC-V Vector Extension 1.0 (ratified) — improved coverage vs mainline</description>
+    <compiler name="default" spec="rvv.cspec" id="default"/>
+  </language>
+
+  <language processor="RVV"
+           endian="little"
+           size="64"
+           variant="Sifive"
+           version="0.1"
+           slafile="rvv_sifive.sla"
+           processorspec="rvv.pspec"
+           id="RVV:LE:64:Sifive">
+    <description>SiFive Intelligence X-series RVV accelerator (X280, X390)</description>
+    <compiler name="default" spec="rvv.cspec" id="default"/>
+  </language>
+
+  <language processor="RVV"
+           endian="little"
+           size="64"
+           variant="Andes"
+           version="0.1"
+           slafile="rvv_andes.sla"
+           processorspec="rvv.pspec"
+           id="RVV:LE:64:Andes">
+    <description>Andes V5 RVV (AndeStar V5, NX27V, AX45MPV)</description>
+    <compiler name="default" spec="rvv.cspec" id="default"/>
+  </language>
+
+  <language processor="RVV"
+           endian="little"
+           size="64"
+           variant="Esperanto"
+           version="0.1"
+           slafile="rvv_esperanto.sla"
+           processorspec="rvv.pspec"
+           id="RVV:LE:64:Esperanto">
+    <description>Esperanto ET-SoC-1 (1088-core RVV minion processor)</description>
+    <compiler name="default" spec="rvv.cspec" id="default"/>
+  </language>
+
+  <language processor="RVV"
+           endian="little"
+           size="64"
+           variant="Thead"
+           version="0.1"
+           slafile="rvv_thead.sla"
+           processorspec="rvv.pspec"
+           id="RVV:LE:64:Thead">
+    <description>T-Head / Alibaba C906/C910 RVV 0.7.1 (pre-1.0 draft)</description>
+    <compiler name="default" spec="rvv.cspec" id="default"/>
+  </language>
+
+  <language processor="RVV"
+           endian="little"
+           size="64"
+           variant="Matrix"
+           version="0.1"
+           slafile="rvv_matrix.sla"
+           processorspec="rvv.pspec"
+           id="RVV:LE:64:Matrix">
+    <description>RISC-V Matrix extension placeholder (multiple competing proposals — in flux)</description>
+    <compiler name="default" spec="rvv.cspec" id="default"/>
+  </language>
+
+</language_definitions>

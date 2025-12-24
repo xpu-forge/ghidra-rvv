@@ -1,0 +1,26 @@
+# ============================================================================
+# SiFive Intelligence X-series RVV — SLEIGH spec (skeleton).
+#
+# Status: PLACEHOLDER. SiFive Intelligence X280 / X390 ship a standard
+# RVV 1.0 implementation plus the following custom extensions worth
+# tracking as a distinct variant:
+#
+#   - xsfvqmaccdod / xsfvqmaccqoq : Int8 matmul / dot-product accelerator
+#     (vendor encoding under the custom-2 / custom-3 OP-V space)
+#   - xsfvfnrclipxfqf            : FP fused narrow-and-clip
+#   - xsfvfwmaccqqq              : FP widening matmul
+#
+# These are NOT in mainline Ghidra RVV. Stubs below route to RvvVendorOp
+# until concrete encodings are filled in.
+# ============================================================================
+
+@include "rvv_base.sinc"
+
+# Placeholder token / instruction until SiFive-custom encodings are filled.
+define token instr32(32)
+    bits = (0,31)
+;
+
+:sf_rvv_unk bits is bits {
+    RvvVendorOp();
+}

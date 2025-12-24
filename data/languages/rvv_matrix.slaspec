@@ -1,0 +1,34 @@
+# ============================================================================
+# RISC-V Matrix Extension — SLEIGH spec (placeholder).
+#
+# Status: PLACEHOLDER — the RISC-V matrix extension is IN FLUX.
+# As of early 2026 there are multiple competing proposals, none ratified:
+#
+#   - RISC-V Vector Matrix (RVA, the "official" working-group track)
+#   - RVM (an academic / industry alternate proposal)
+#   - T-Head XTheadMatrix (custom matrix instructions on C908/C910)
+#   - SiFive matrix extension (xsfmatmul, vendor-custom)
+#
+# Each proposal differs on:
+#   - Tile register file (M0..Mn vs reuse-of-V vs new mreg space)
+#   - Configuration model (mcfg CSR vs in-instruction shape)
+#   - Supported dtypes (Int8/Int16/FP16/BF16/FP32 with various accumulator
+#     precisions)
+#   - Layout (row-major fixed vs both)
+#
+# We expose RvvMatConfig / RvvMatLoad / RvvMatMul / RvvMatStore pcodeops
+# so downstream code can begin to model proposals as encodings firm up.
+# Per-proposal slaspecs may eventually fork from this one.
+# ============================================================================
+
+@include "rvv_base.sinc"
+
+define token instr32(32)
+    bits = (0,31)
+;
+
+# Single placeholder constructor — emits a generic matrix op until the
+# winning proposal is known.
+:rvv_matrix_unk bits is bits {
+    RvvMatMul();
+}

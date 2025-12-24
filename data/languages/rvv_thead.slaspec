@@ -1,0 +1,32 @@
+# ============================================================================
+# T-Head / Alibaba C906/C910 RVV 0.7.1 (pre-1.0 draft) — SLEIGH spec
+# (skeleton).
+#
+# Status: PLACEHOLDER. T-Head's C906 (low-power) and C910 (server) cores
+# shipped *before* RVV 1.0 was ratified. They implement RVV 0.7.1, which
+# differs from 1.0 in non-trivial ways:
+#
+#   - Different vsetvli/vsetvl encoding (no LMUL=fractional)
+#   - Different vtype layout (no vma/vta)
+#   - Several opcodes renamed/repurposed between 0.7.1 and 1.0
+#   - Custom "XTheadVector" namespace extensions (T-Head extension family
+#     XTheadVdot, XTheadVfp, XTheadVMatrix)
+#
+# This variant exists to disassemble *legacy* C906/C910 firmware that
+# predates RVV 1.0 ratification. Encodings TODO based on the T-Head
+# XuanTie OpenC906/OpenC910 verilog and toolchain patches.
+#
+# References:
+#   - https://github.com/T-head-Semi/openc910
+#   - LLVM XTheadVector backend patches
+# ============================================================================
+
+@include "rvv_base.sinc"
+
+define token instr32(32)
+    bits = (0,31)
+;
+
+:th_rvv_unk bits is bits {
+    RvvVendorOp();
+}

@@ -1,0 +1,121 @@
+# ============================================================================
+# RISC-V Vector Extension (RVV 1.0) + matrix extensions — base SLEIGH defs.
+#
+# Shared by all variants (1.0, Sifive, Andes, Esperanto, Thead, Matrix).
+#
+# Sources:
+#   - riscv-v-spec (RVV 1.0 ratified) - https://github.com/riscv/riscv-v-spec
+#   - LLVM RISC-V backend RVV intrinsic / pseudo definitions
+#   - Vendor docs: SiFive Intelligence X280/X390, Andes AndeStar V5,
+#     Esperanto ET-SoC-1, T-Head C906/C910 0.7.1
+#
+# Scope of this file:
+#   - Address space + endianness
+#   - Vector register file v0..v31 (VLEN treated as a parameter; sized to
+#     32 bytes here as a placeholder — real VLEN is implementation-defined,
+#     ranging from 128 bits up to 64 Kbits)
+#   - Vector CSRs per RVV 1.0 Chapter 3 (vstart, vxsat, vxrm, vcsr,
+#     vl, vtype, vlenb)
+#   - pcodeops for opaque RVV semantics that SLEIGH cannot express inline
+#     (variable-length vector ops parameterized by vtype/vl)
+#
+# Per-variant slaspecs (@include this file then layer real instruction
+# tables on top.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Endianness / alignment
+# ----------------------------------------------------------------------------
+define endian=little;
+define alignment=2;
+
+# ----------------------------------------------------------------------------
+# Address spaces
+# ----------------------------------------------------------------------------
+define space global   type=ram_space size=8 default;
+define space register type=ram_space size=4;
+
+# ----------------------------------------------------------------------------
+# Scalar minimum (pc/ra/sp only — full RV64 GPR file lives in mainline RISC-V
+# processor module; this module focuses on the vector ISA layer).
+# ----------------------------------------------------------------------------
+define register offset=0x0000 size=8 [
+    pc ra sp
+];
+
+# ----------------------------------------------------------------------------
+# Vector registers v0..v31.
+#
+# RVV's VLEN (per-register width in bits) is implementation-defined:
+#   - V0.7.1 (T-Head C906/C910):   VLEN = 128
+#   - SiFive X280:                  VLEN = 512
+#   - SiFive X390:                  VLEN = 1024
+#   - Andes NX27V:                  VLEN = 512
+#   - Esperanto ET-SoC-1 (minion):  VLEN = 256
+# We use 32 bytes (256 bits) as a SLEIGH placeholder; per-variant slaspecs
+# may redefine this when emitting concrete semantics that need exact width.
+# ----------------------------------------------------------------------------
+define register offset=0x0200 size=32 [
+    v0  v1  v2  v3  v4  v5  v6  v7
+    v8  v9  v10 v11 v12 v13 v14 v15
+    v16 v17 v18 v19 v20 v21 v22 v23
+    v24 v25 v26 v27 v28 v29 v30 v31
+];
+
+# ----------------------------------------------------------------------------
+# Vector CSRs (RVV 1.0 §3 — Vector Extension State).
+#
+# vstart : preempted-element index (RW)
+# vxsat  : fixed-point saturation flag (RW)
+# vxrm   : fixed-point rounding mode  (RW)
+# vcsr   : aggregate of vxsat | vxrm  (RW)
+# vl     : current vector length      (RO from user mode)
+# vtype  : current vtype (vsew/vlmul/vta/vma/vill) (RO)
+# vlenb  : VLEN/8 in bytes            (RO, constant per impl)
+# ----------------------------------------------------------------------------
+define register offset=0x0800 size=8 [
+    vstart vxsat vxrm vcsr vl vtype vlenb _vrsv7
+];
+
+# Context register for SLEIGH context tracking.
+define register offset=0x0900 size=4 contextreg;
+
+define context contextreg
+    phase=(0,0) noflow
+;
+
+# ----------------------------------------------------------------------------
+# Pcodeops for opaque RVV semantics.
+#
+# RVV instructions are *variable-length*: the same opcode operates on a
+# different number of elements depending on the current vtype/vl. SLEIGH's
+# fixed-width semantic model can't express this directly, so we route the
+# core semantics through pcodeops that downstream analyzers / decompiler
+# stubs can interpret.
+# ----------------------------------------------------------------------------
+define pcodeop RvvSetVl;        # vsetvli / vsetivli / vsetvl - update vl,vtype
+define pcodeop RvvVecOp;        # generic element-wise vector op (vadd, vsub, vmul, ...)
+define pcodeop RvvVecFOp;       # generic element-wise vector floating-point op
+define pcodeop RvvVecReduce;    # vector reduction (vredsum/vredmax/...)
+define pcodeop RvvLoad;         # unit-stride / strided / indexed vector load
+define pcodeop RvvStore;        # unit-stride / strided / indexed vector store
+define pcodeop RvvSegLoad;      # segmented vector load (vlseg<nf>e<eew>)
+define pcodeop RvvSegStore;     # segmented vector store (vsseg<nf>e<eew>)
+define pcodeop RvvMaskOp;       # mask-register manipulation (vmand/vmnand/...)
+define pcodeop RvvMaskFind;     # mask population/find (vmsbf/vmsif/vmsof/vfirst/vpopc)
+define pcodeop RvvSlide;        # vslide{up,down}, vslide1{up,down}
+define pcodeop RvvGather;       # vrgather / vrgatherei16
+define pcodeop RvvCompress;     # vcompress
+define pcodeop RvvFma;          # vfmacc / vfmadd / vfnmsac / vfwmacc family
+
+# Matrix-extension placeholder pcodeops (the spec is in flux as of early 2026 —
+# multiple competing proposals: RISC-V Vector Matrix, RVM, T-Head matrix
+# instructions, SiFive matrix extension). Concrete encodings TODO per proposal.
+define pcodeop RvvMatMul;       # generic A * B (+ C) tile matmul
+define pcodeop RvvMatLoad;      # matrix tile load
+define pcodeop RvvMatStore;     # matrix tile store
+define pcodeop RvvMatConfig;    # tile-shape / dtype configuration (mcfg-style)
+
+# Vendor-extension pcodeops (T-Head/SiFive/Andes custom RVV ops worth
+# distinguishing from the standard set).
+define pcodeop RvvVendorOp;

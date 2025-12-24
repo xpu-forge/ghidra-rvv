@@ -1,0 +1,23 @@
+# ============================================================================
+# Andes V5 RVV — SLEIGH spec (skeleton).
+#
+# Status: PLACEHOLDER. Andes V5 RVV (AndeStar V5, NX27V, AX45MPV) ships
+# standard RVV 1.0 plus the following Andes-specific extensions:
+#
+#   - AndeStar V5 DSP extension (sub-word SIMD across GPRs)
+#   - Andes-V5 packed-FP16 intrinsics
+#   - Cache-prefetch / NX-bus DMA descriptors exposed via custom CSRs
+#
+# Vendor docs:
+#   https://www.andestech.com/en/products-solutions/andestar-v5-architecture/
+# ============================================================================
+
+@include "rvv_base.sinc"
+
+define token instr32(32)
+    bits = (0,31)
+;
+
+:an_rvv_unk bits is bits {
+    RvvVendorOp();
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<processor_spec>
+
+  <programcounter register="pc"/>
+
+  <context_data>
+    <tracked_set space="global">
+      <set name="contextreg" val="0"/>
+    </tracked_set>
+  </context_data>
+
+  <register_data>
+    <!-- Scalar context (program counter; the integer GPR file lives in the
+         mainline RISC-V module, but RVV may be analysed standalone here). -->
+    <register name="pc"  group="Special"/>
+    <register name="ra"  group="Special"/>
+    <register name="sp"  group="Special"/>
+
+    <!-- Vector CSRs (RVV 1.0 architectural state — Chapter 3). -->
+    <register name="vstart" group="VectorCSR"/>
+    <register name="vxsat"  group="VectorCSR"/>
+    <register name="vxrm"   group="VectorCSR"/>
+    <register name="vcsr"   group="VectorCSR"/>
+    <register name="vl"     group="VectorCSR"/>
+    <register name="vtype"  group="VectorCSR"/>
+    <register name="vlenb"  group="VectorCSR"/>
+
+    <!-- Mask register (v0 plays a dual role per RVV 1.0 §4.5). -->
+    <register name="v0"   group="VectorMask"/>
+  </register_data>
+
+</processor_spec>
