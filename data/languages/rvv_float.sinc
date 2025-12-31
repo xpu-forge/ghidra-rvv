@@ -1,0 +1,74 @@
+# ============================================================================
+# RVV 1.0 — Floating-Point Vector Arithmetic (OPFVV / OPFVF).
+#
+# Spec: RVV 1.0 §13 "Vector Floating-Point Instructions".
+# Canonical LLVM encodings: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
+#   - VFAdd / VFSub / VFMul / VFDiv classes (funct6 = 0x00 / 0x02 / 0x24 / 0x20)
+#   - VFMAcc / VFMAdd / VFNMSAc family   (funct6 = 0x2C / 0x28 / 0x2E)
+#   - VFWMAcc widening                   (funct6 = 0xF0)
+#
+# funct3 = 1   OPFVV — vector-vector
+# funct3 = 5   OPFVF — vector-scalar (rs1 is an FPR; we keep it as rs1 here
+#                                     since the FPR file lives in the
+#                                     mainline RISC-V module)
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# vfadd  (funct6 = 0x00)
+# ----------------------------------------------------------------------------
+:vfadd.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x00 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecFOp(vs2, vs1);
+}
+:vfadd.vf vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=5 & funct6=0x00 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecFOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# vfsub  (funct6 = 0x02)
+# ----------------------------------------------------------------------------
+:vfsub.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x02 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecFOp(vs2, vs1);
+}
+:vfsub.vf vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=5 & funct6=0x02 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecFOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# vfmul  (funct6 = 0x24)
+# ----------------------------------------------------------------------------
+:vfmul.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x24 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecFOp(vs2, vs1);
+}
+:vfmul.vf vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=5 & funct6=0x24 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecFOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# vfdiv  (funct6 = 0x20)
+# ----------------------------------------------------------------------------
+:vfdiv.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x20 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecFOp(vs2, vs1);
+}
+:vfdiv.vf vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=5 & funct6=0x20 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecFOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# vfmacc — vd[i] = vs1[i]*vs2[i] + vd[i]  (funct6 = 0x2C)
+# ----------------------------------------------------------------------------
+:vfmacc.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x2C & vd & vs2 & vs1 & vm & maskSuf {
+    RvvFma(vs1, vs2);
+}
+:vfmacc.vf vd, rs1, vs2^maskSuf  is opcode=0x57 & funct3=5 & funct6=0x2C & vd & vs2 & rs1 & vm & maskSuf {
+    RvvFma(rs1, vs2);
+}
+
+# ----------------------------------------------------------------------------
+# vfmadd — vd[i] = vd[i]*vs1[i] + vs2[i]  (funct6 = 0x28)
+# ----------------------------------------------------------------------------
+:vfmadd.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x28 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvFma(vs1, vs2);
+}
+:vfmadd.vf vd, rs1, vs2^maskSuf  is opcode=0x57 & funct3=5 & funct6=0x28 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvFma(rs1, vs2);
+}

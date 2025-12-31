@@ -1,0 +1,194 @@
+# ============================================================================
+# RVV 1.0 — Vector Loads and Stores.
+#
+# Spec: RVV 1.0 §7 "Vector Loads and Stores".
+# Canonical LLVM encodings: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
+#   - VL{1,2,4,8}RE{8,16,32,64} / VS{1,2,4,8}R   — whole-register
+#   - VLE{8,16,32,64}_V / VSE{8,16,32,64}_V       — unit-stride
+#   - VLSEG{2..8}E{8,16,32,64}_V / VSSEG{...}_V   — segment
+#   - VLUXEI{8,16,32,64}_V / VLOXEI...            — indexed
+#
+# Layout:
+#   opcode = 0x07  (LOAD-FP)   for loads
+#   opcode = 0x27  (STORE-FP)  for stores
+#   funct3 = width  (0=8b, 5=16b, 6=32b, 7=64b — yes, 1/2/3/4 are reserved)
+#   mop    = 00  unit-stride
+#            01  indexed-unordered (vluxei / vsuxei)
+#            10  strided (vlse / vsse)
+#            11  indexed-ordered  (vloxei / vsoxei)
+#   nf+1   = number of segment fields
+#   lumop/sumop selects the unit-stride variant:
+#     0x00 = standard unit-stride
+#     0x08 = whole-register (VLxRE / VSxR)
+#     0x0B = mask load/store (vlm.v / vsm.v)
+#     0x10 = fault-only-first (vle{eew}ff.v)
+#
+# M1 covers the canonical EEW-specific unit-stride forms (vle{8,16,32,64}.v,
+# vse{8,16,32,64}.v). Indexed and segment forms remain present in coarse
+# form (vluxei.v / vloxei.v / vlseg.v / vsseg.v) and will be refined per
+# EEW in M2.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Unit-stride loads (mop=00, lumop=0).
+# width = 0 -> 8-bit, 5 -> 16-bit, 6 -> 32-bit, 7 -> 64-bit
+# ----------------------------------------------------------------------------
+:vle8.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+:vle16.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+:vle32.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+:vle64.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+# ----------------------------------------------------------------------------
+# Unit-stride stores (mop=00, sumop=0).
+# ----------------------------------------------------------------------------
+:vse8.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+
+:vse16.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+
+:vse32.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+
+:vse64.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+
+# ----------------------------------------------------------------------------
+# Indexed-unordered loads/stores (mop=01).
+# vd is the dest, rs1 is the base, vs2 is the index vector.
+# ----------------------------------------------------------------------------
+:vluxei.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=1 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+:vsuxei.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=1 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+
+# ----------------------------------------------------------------------------
+# Indexed-ordered loads/stores (mop=11).
+# ----------------------------------------------------------------------------
+:vloxei.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=3 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+:vsoxei.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=3 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+
+# ----------------------------------------------------------------------------
+# Segment loads/stores (mop=00, nf > 0 → nf+1 fields per element group).
+# RVV 1.0 §7.8 "Vector Load/Store Segment Instructions".
+# ----------------------------------------------------------------------------
+# Segment load: emitted as a generic "vlseg.v" form for any nf > 0.
+# Per-nf decoding (vlseg2e8.v, vlseg3e16.v, ...) is M2 work.
+:vlseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=1 & vd & rs1 & vm & maskSuf
+{
+    RvvSegLoad(rs1, 1:1);
+}
+:vlseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=2 & vd & rs1 & vm & maskSuf
+{
+    RvvSegLoad(rs1, 2:1);
+}
+:vlseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=3 & vd & rs1 & vm & maskSuf
+{
+    RvvSegLoad(rs1, 3:1);
+}
+:vlseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=4 & vd & rs1 & vm & maskSuf
+{
+    RvvSegLoad(rs1, 4:1);
+}
+:vlseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=5 & vd & rs1 & vm & maskSuf
+{
+    RvvSegLoad(rs1, 5:1);
+}
+:vlseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=6 & vd & rs1 & vm & maskSuf
+{
+    RvvSegLoad(rs1, 6:1);
+}
+:vlseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=7 & vd & rs1 & vm & maskSuf
+{
+    RvvSegLoad(rs1, 7:1);
+}
+
+:vsseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=1 & vd & rs1 & vm & maskSuf
+{
+    RvvSegStore(rs1, vd, 1:1);
+}
+:vsseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=2 & vd & rs1 & vm & maskSuf
+{
+    RvvSegStore(rs1, vd, 2:1);
+}
+:vsseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=3 & vd & rs1 & vm & maskSuf
+{
+    RvvSegStore(rs1, vd, 3:1);
+}
+:vsseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=4 & vd & rs1 & vm & maskSuf
+{
+    RvvSegStore(rs1, vd, 4:1);
+}
+:vsseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=5 & vd & rs1 & vm & maskSuf
+{
+    RvvSegStore(rs1, vd, 5:1);
+}
+:vsseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=6 & vd & rs1 & vm & maskSuf
+{
+    RvvSegStore(rs1, vd, 6:1);
+}
+:vsseg.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=7 & vd & rs1 & vm & maskSuf
+{
+    RvvSegStore(rs1, vd, 7:1);
+}

@@ -1,0 +1,32 @@
+# ============================================================================
+# RVV 1.0 — Vector Configuration Instructions (vsetvli / vsetivli / vsetvl).
+#
+# Spec: RVV 1.0 §6 "Configuration-Setting Instructions".
+# LLVM canonical encodings: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
+#   (search for VSETVLI / VSETIVLI / VSETVL classes).
+#
+# Encodings (all share opcode=0x57 / funct3=0b111 / OPCFG):
+#
+#   vsetvli  rd, rs1, zimm[10:0]   :  bit31=0,    funct3=111,  imm in [30:20]
+#   vsetivli rd, uimm5, zimm[9:0]  :  bits[31:30]=11, funct3=111, imm in [29:20]
+#   vsetvl   rd, rs1, rs2          :  funct7=0x40, funct3=111
+#
+# These are the critical "set the vector configuration" instructions —
+# RvvAnalyzer.java reads the vtype immediate from these constructors to
+# annotate downstream vector ops with their actual SEW / LMUL / VTA / VMA.
+# ============================================================================
+
+# vsetvli rd, rs1, zimm11  — bit31=0, funct3=111
+:vsetvli rd, rs1, zimm11  is opcode=0x57 & funct3=7 & bit31=0 & rd & rs1 & zimm11 {
+    RvvSetVl(rs1, zimm11:4);
+}
+
+# vsetivli rd, uimm5, zimm10  — bit31=1, bit30=1, funct3=111
+:vsetivli rd, uimm5, zimm10  is opcode=0x57 & funct3=7 & bit31=1 & bit30=1 & rd & uimm5 & zimm10 {
+    RvvSetVl(uimm5:1, zimm10:4);
+}
+
+# vsetvl rd, rs1, rs2  — funct7=0x40, funct3=111
+:vsetvl rd, rs1, rs2  is opcode=0x57 & funct3=7 & funct7=0x40 & rd & rs1 & rs2 {
+    RvvSetVl(rs1, rs2);
+}

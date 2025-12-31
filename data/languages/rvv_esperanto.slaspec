@@ -1,9 +1,9 @@
 # ============================================================================
-# Esperanto ET-SoC-1 RVV — SLEIGH spec (skeleton).
+# Esperanto ET-SoC-1 RVV — SLEIGH spec.
 #
-# Status: PLACEHOLDER. The Esperanto ET-SoC-1 is a 1088-core RISC-V
-# accelerator built around "minion" cores, each implementing a
-# tensor-aware RVV with these notable deltas vs vanilla RVV 1.0:
+# The Esperanto ET-SoC-1 is a 1088-core RISC-V accelerator built around
+# "minion" cores, each implementing a tensor-aware RVV with these notable
+# deltas vs vanilla RVV 1.0:
 #
 #   - Tensor-tile load/store fast paths
 #   - Reduced-precision (Int4/Int8/FP8) dot-product intrinsics
@@ -12,14 +12,27 @@
 # Public references:
 #   - "Esperanto ET-SoC-1: A 1088-Core RISC-V AI Accelerator" (Hot Chips 33)
 #   - Esperanto SDK docs (limited public release)
+#
+# M1 inherits the full RVV 1.0 instruction set and exposes a small set of
+# Esperanto-specific placeholder constructors routed through RvvVendorOp.
+# Concrete encodings come in M2 (gated on access to ET-SoC-1 minion ISA docs).
 # ============================================================================
 
 @include "rvv_base.sinc"
+@include "rvv_config.sinc"
+@include "rvv_alu.sinc"
+@include "rvv_float.sinc"
+@include "rvv_memory.sinc"
+@include "rvv_mask.sinc"
+@include "rvv_reduction.sinc"
+@include "rvv_misc.sinc"
 
-define token instr32(32)
-    bits = (0,31)
-;
+# Esperanto Int8 tensor dot-product — placeholder funct6=0x3C, OPMVV.
+:et.vqdot.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x3C & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
 
-:et_rvv_unk bits is bits {
-    RvvVendorOp();
+# Esperanto minion-mesh broadcast — placeholder funct6=0x36, OPMVX.
+:et.vbcast.vx vd, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x36 & vs2=0 & vd & rs1 & vm & maskSuf {
+    RvvVendorOp(rs1);
 }

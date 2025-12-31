@@ -1,0 +1,55 @@
+# ============================================================================
+# RVV 1.0 — Vector Reductions.
+#
+# Spec: RVV 1.0 §14 "Vector Reduction Operations".
+# Canonical LLVM: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
+#   - Integer reductions  (funct3=2, OPMVV): vredsum/vredmax{u}/vredmin{u}
+#   - Float reductions    (funct3=1, OPFVV): vfredusum/vfredmax/vfredmin
+#   - Widening reductions: vwredsum / vfwredusum
+#
+# All take vd <- vs1[0]+vs2.* (the result is a 1-element reduction).
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Integer reductions (OPMVV, funct3=2).
+# ----------------------------------------------------------------------------
+:vredsum.vs vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x00 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vredand.vs vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x01 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vredor.vs vd, vs2, vs1^maskSuf    is opcode=0x57 & funct3=2 & funct6=0x02 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vredxor.vs vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x03 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vredminu.vs vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x04 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vredmin.vs vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x05 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vredmaxu.vs vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x06 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vredmax.vs vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x07 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+
+# ----------------------------------------------------------------------------
+# Float reductions (OPFVV, funct3=1).
+# ----------------------------------------------------------------------------
+:vfredusum.vs vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x01 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vfredosum.vs vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x03 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vfredmin.vs vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=1 & funct6=0x05 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}
+:vfredmax.vs vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=1 & funct6=0x07 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecReduce(vs2, vs1);
+}

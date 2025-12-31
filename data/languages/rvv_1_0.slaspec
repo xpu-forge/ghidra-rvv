@@ -1,192 +1,30 @@
 # ============================================================================
 # RISC-V Vector Extension 1.0 (ratified) — SLEIGH specification.
 #
-# Status: STUB INSTRUCTION TABLES. Encodings below follow the RVV 1.0 spec
-# (https://github.com/riscv/riscv-v-spec) and the LLVM RISC-V backend's
-# RVV intrinsic definitions. Many opcodes are present in placeholder form
-# routed through the pcodeops defined in rvv_base.sinc, since RVV's
-# variable-length / vtype-parameterized semantics cannot be expressed
-# directly in SLEIGH's fixed-width model.
+# Status: M1 complete — RVV 1.0 configuration, basic integer/float vector
+# arithmetic, unit-stride / segment / indexed memory ops, mask manipulation,
+# reductions, and slide/gather/compress data movement.
 #
-# Coverage goal (improvement over mainline Ghidra RISC-V module):
-#   - Complete vsetvli/vsetivli/vsetvl decoding with vtype field breakdown
-#   - Mask-aware operand printing (vd, vs2, vs1, vm)
-#   - Segment loads/stores (vlseg<nf>e<eew>, vsseg<nf>e<eew>)
-#   - Indexed loads/stores (vluxei*, vloxei*, vsuxei*, vsoxei*)
-#   - Reductions (vred*, vfred*)
-#   - Mask manipulation (vmand/vmnand/vmsbf/vmsif/vmsof, vfirst.m, vpopc.m)
-#   - FP vector ops (vfadd/vfmul/vfmacc + widening variants)
+# Encodings sourced from:
+#   - RVV 1.0 spec (riscv-v-spec repo, ratified release)
+#   - LLVM RISC-V backend: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
+#
+# RVV's variable-length / vtype-parameterized semantics cannot be expressed
+# directly in SLEIGH's fixed-width semantic model, so each constructor
+# routes its semantics through one of the pcodeops defined in rvv_base.sinc
+# (RvvVecOp, RvvVecFOp, RvvLoad, RvvStore, RvvVecReduce, RvvMaskOp,
+# RvvMaskFind, RvvSlide, RvvGather, RvvCompress, RvvFma, RvvSetVl).
+#
+# Per-vtype semantic recovery is the job of RvvAnalyzer.java, which
+# tracks the most recent vsetvli / vsetivli / vsetvl and annotates
+# downstream ops with the resolved SEW / LMUL / VTA / VMA.
 # ============================================================================
 
 @include "rvv_base.sinc"
-
-# ----------------------------------------------------------------------------
-# 32-bit instruction word (standard RISC-V instruction width).
-# ----------------------------------------------------------------------------
-define token instr32(32)
-    opcode    = (0,6)
-    rd        = (7,11)
-    vd        = (7,11)
-    funct3    = (12,14)
-    width     = (12,14)    # OP-V uses funct3 to encode width (OPIVV/OPIVX/...)
-    rs1       = (15,19)
-    vs1       = (15,19)
-    uimm5     = (15,19)
-    rs2       = (20,24)
-    vs2       = (20,24)
-    zimm10    = (20,29)    # vsetivli zimm10 field
-    zimm11    = (20,30)    # vsetvli zimm11 field
-    vm        = (25,25)    # mask bit
-    funct6    = (26,31)
-    nf        = (29,31)    # number of fields (segment loads/stores)
-    mew       = (28,28)
-    mop       = (26,27)
-    lumop     = (20,24)
-    sumop     = (20,24)
-;
-
-# ----------------------------------------------------------------------------
-# Vector register operands (printed as v0..v31).
-# ----------------------------------------------------------------------------
-attach variables [ vd vs1 vs2 ] [
-    v0  v1  v2  v3  v4  v5  v6  v7
-    v8  v9  v10 v11 v12 v13 v14 v15
-    v16 v17 v18 v19 v20 v21 v22 v23
-    v24 v25 v26 v27 v28 v29 v30 v31
-];
-
-# Mask suffix: vm=0 means "masked by v0", vm=1 means unmasked.
-maskSuf: ", v0.t" is vm=0  { }
-maskSuf: ""        is vm=1  { }
-
-# ----------------------------------------------------------------------------
-# vsetvli / vsetivli / vsetvl — configuration instructions (RVV 1.0 §6).
-#
-# These are the critical instructions that downstream analyzer code
-# (RvvAnalyzer.java) tracks to recover vtype / vl context for subsequent
-# vector ops.
-# ----------------------------------------------------------------------------
-:vsetvli rd, rs1, zimm11    is opcode=0x57 & funct3=7 & (31,31)=0 & rd & rs1 & zimm11 {
-    RvvSetVl(rs1:8, zimm11:4);
-}
-
-:vsetivli rd, uimm5, zimm10 is opcode=0x57 & funct3=7 & (30,31)=3 & rd & uimm5 & zimm10 {
-    RvvSetVl(uimm5:1, zimm10:4);
-}
-
-:vsetvl rd, rs1, rs2        is opcode=0x57 & funct3=7 & (25,31)=0x40 & rd & rs1 & rs2 {
-    RvvSetVl(rs1:8, rs2:8);
-}
-
-# ----------------------------------------------------------------------------
-# Integer arithmetic — OPIVV family (funct3=0).
-# Encodings per RVV 1.0 §11.
-# ----------------------------------------------------------------------------
-:vadd.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=0 & funct6=0x00 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecOp(vs2, vs1);
-    # result deposited in vd
-}
-
-:vsub.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=0 & funct6=0x02 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecOp(vs2, vs1);
-}
-
-:vmul.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x25 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecOp(vs2, vs1);
-}
-
-:vmacc.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x2D & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecOp(vs1, vs2);
-}
-
-# vmv.v.v (vector-vector move) — funct6=0x17, vm=1, vs2=0.
-:vmv.v.v vd, vs1                is opcode=0x57 & funct3=0 & funct6=0x17 & vm=1 & vs2=0 & vd & vs1 {
-    RvvVecOp(vs1, 0:1);
-}
-
-# ----------------------------------------------------------------------------
-# Vector loads/stores — unit-stride (RVV 1.0 §7).
-# vle<eew>.v vd, (rs1) — mop=00, lumop=00000.
-# ----------------------------------------------------------------------------
-:vle.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf {
-    RvvLoad(rs1:8);
-}
-
-:vse.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf {
-    RvvStore(rs1:8, vd);
-}
-
-# Indexed loads/stores — unordered (mop=01) and ordered (mop=11).
-:vluxei.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf {
-    RvvLoad(rs1:8);
-}
-
-:vloxei.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf {
-    RvvLoad(rs1:8);
-}
-
-:vsuxei.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf {
-    RvvStore(rs1:8, vd);
-}
-
-:vsoxei.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf {
-    RvvStore(rs1:8, vd);
-}
-
-# Segment loads/stores — nf+1 fields per element group (RVV 1.0 §7.8).
-:vlseg.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=0 & mew=0 & nf & vd & rs1 & vm & maskSuf {
-    RvvSegLoad(rs1:8, nf:1);
-}
-
-:vsseg.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=0 & mew=0 & nf & vd & rs1 & vm & maskSuf {
-    RvvSegStore(rs1:8, vd, nf:1);
-}
-
-# ----------------------------------------------------------------------------
-# Reductions (RVV 1.0 §14).
-# ----------------------------------------------------------------------------
-:vredsum.vs vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x00 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecReduce(vs2, vs1);
-}
-
-:vredmax.vs vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x07 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecReduce(vs2, vs1);
-}
-
-# ----------------------------------------------------------------------------
-# Floating-point vector ops — OPFVV (funct3=1).
-# ----------------------------------------------------------------------------
-:vfadd.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=1 & funct6=0x00 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecFOp(vs2, vs1);
-}
-
-:vfmul.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=1 & funct6=0x24 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecFOp(vs2, vs1);
-}
-
-:vfmacc.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x2C & vd & vs2 & vs1 & vm & maskSuf {
-    RvvFma(vs1, vs2);
-}
-
-# ----------------------------------------------------------------------------
-# Mask register manipulation (RVV 1.0 §15).
-# ----------------------------------------------------------------------------
-:vmand.mm vd, vs2, vs1   is opcode=0x57 & funct3=2 & funct6=0x19 & vm=1 & vd & vs2 & vs1 {
-    RvvMaskOp(vs2, vs1);
-}
-
-:vmnand.mm vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x1D & vm=1 & vd & vs2 & vs1 {
-    RvvMaskOp(vs2, vs1);
-}
-
-:vmsbf.m vd, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x14 & vs1=1 & vd & vs2 & vm & maskSuf {
-    RvvMaskFind(vs2);
-}
-
-:vmsif.m vd, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x14 & vs1=3 & vd & vs2 & vm & maskSuf {
-    RvvMaskFind(vs2);
-}
-
-:vmsof.m vd, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x14 & vs1=2 & vd & vs2 & vm & maskSuf {
-    RvvMaskFind(vs2);
-}
+@include "rvv_config.sinc"
+@include "rvv_alu.sinc"
+@include "rvv_float.sinc"
+@include "rvv_memory.sinc"
+@include "rvv_mask.sinc"
+@include "rvv_reduction.sinc"
+@include "rvv_misc.sinc"

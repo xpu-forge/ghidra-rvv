@@ -1,26 +1,50 @@
 # ============================================================================
-# SiFive Intelligence X-series RVV — SLEIGH spec (skeleton).
+# SiFive Intelligence X-series RVV — SLEIGH spec.
 #
-# Status: PLACEHOLDER. SiFive Intelligence X280 / X390 ship a standard
-# RVV 1.0 implementation plus the following custom extensions worth
-# tracking as a distinct variant:
+# Layers SiFive-specific extensions on top of the standard RVV 1.0
+# instruction set. SiFive Intelligence X280 / X390 ship a standard RVV 1.0
+# implementation plus the following custom extensions worth tracking as a
+# distinct variant:
 #
 #   - xsfvqmaccdod / xsfvqmaccqoq : Int8 matmul / dot-product accelerator
 #     (vendor encoding under the custom-2 / custom-3 OP-V space)
 #   - xsfvfnrclipxfqf            : FP fused narrow-and-clip
 #   - xsfvfwmaccqqq              : FP widening matmul
 #
-# These are NOT in mainline Ghidra RVV. Stubs below route to RvvVendorOp
-# until concrete encodings are filled in.
+# These are NOT in mainline Ghidra RVV. M1 keeps them as placeholder
+# constructors routed through RvvVendorOp; concrete encodings will fill
+# in during M2 against the SiFive Intelligence SDG.
 # ============================================================================
 
 @include "rvv_base.sinc"
+@include "rvv_config.sinc"
+@include "rvv_alu.sinc"
+@include "rvv_float.sinc"
+@include "rvv_memory.sinc"
+@include "rvv_mask.sinc"
+@include "rvv_reduction.sinc"
+@include "rvv_misc.sinc"
 
-# Placeholder token / instruction until SiFive-custom encodings are filled.
-define token instr32(32)
-    bits = (0,31)
-;
+# ----------------------------------------------------------------------------
+# SiFive Intelligence X-series custom extension placeholders.
+#
+# Encodings here are NOT validated against SiFive Intelligence SDG yet;
+# they reserve specific (funct6, funct3) slots in the OP-V space so the
+# constructors are discoverable while the real encodings are confirmed.
+# M2 will replace these with validated bit patterns.
+# ----------------------------------------------------------------------------
 
-:sf_rvv_unk bits is bits {
-    RvvVendorOp();
+# xsfvqmaccdod (Int8 dot-product) — funct6=0x3E reserved slot, OPMVV.
+:sf.vqmaccdod vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x3E & vm=1 & vd & vs2 & vs1 {
+    RvvVendorOp(vs2, vs1);
+}
+
+# xsfvqmaccqoq (Int8 quad-out dot) — funct6=0x3F reserved slot, OPMVV.
+:sf.vqmaccqoq vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x3F & vm=1 & vd & vs2 & vs1 {
+    RvvVendorOp(vs2, vs1);
+}
+
+# xsfvfwmaccqqq (FP widening matmul) — funct6=0x3D reserved slot, OPFVV.
+:sf.vfwmaccqqq vd, vs2, vs1  is opcode=0x57 & funct3=1 & funct6=0x3D & vm=1 & vd & vs2 & vs1 {
+    RvvVendorOp(vs2, vs1);
 }

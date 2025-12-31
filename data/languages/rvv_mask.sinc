@@ -1,0 +1,69 @@
+# ============================================================================
+# RVV 1.0 — Mask Register Instructions.
+#
+# Spec: RVV 1.0 §15 "Vector Mask Instructions".
+# Canonical LLVM: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
+#   - VMAnd / VMNand / VMOr / VMXor / VMOrNot / ...   (funct6 0x18..0x1F)
+#   - VMsbf / VMSif / VMSof                            (funct6 = 0x14, vs1 sub-select)
+#   - VFirst                                           (funct6 = 0x10, vs1 = 0b10001)
+#   - VPopc                                            (funct6 = 0x10, vs1 = 0b10000)
+#
+# Mask logical ops use OPMVV (funct3 = 2), vm=1 (mask insts are unmasked).
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Mask logical ops (vmand / vmnand / vmor / vmxor / vmornot / vmandnot / etc.)
+# All share opcode=0x57, funct3=2, vm=1; funct6 selects op.
+# ----------------------------------------------------------------------------
+:vmand.mm vd, vs2, vs1     is opcode=0x57 & funct3=2 & funct6=0x19 & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+:vmnand.mm vd, vs2, vs1    is opcode=0x57 & funct3=2 & funct6=0x1D & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+:vmandnot.mm vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x18 & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+:vmor.mm vd, vs2, vs1      is opcode=0x57 & funct3=2 & funct6=0x1A & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+:vmxor.mm vd, vs2, vs1     is opcode=0x57 & funct3=2 & funct6=0x1B & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+:vmornot.mm vd, vs2, vs1   is opcode=0x57 & funct3=2 & funct6=0x1C & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+:vmnor.mm vd, vs2, vs1     is opcode=0x57 & funct3=2 & funct6=0x1E & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+:vmxnor.mm vd, vs2, vs1    is opcode=0x57 & funct3=2 & funct6=0x1F & vm=1 & vd & vs2 & vs1 {
+    RvvMaskOp(vs2, vs1);
+}
+
+# ----------------------------------------------------------------------------
+# Mask scan ops — funct6=0x14, vs1 field selects sbf / sif / sof.
+# vs1 = 0b00001 -> vmsbf.m
+# vs1 = 0b00010 -> vmsof.m
+# vs1 = 0b00011 -> vmsif.m
+# ----------------------------------------------------------------------------
+:vmsbf.m vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x14 & vs1sel=1 & vd & vs2 & vm & maskSuf {
+    RvvMaskFind(vs2);
+}
+:vmsof.m vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x14 & vs1sel=2 & vd & vs2 & vm & maskSuf {
+    RvvMaskFind(vs2);
+}
+:vmsif.m vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x14 & vs1sel=3 & vd & vs2 & vm & maskSuf {
+    RvvMaskFind(vs2);
+}
+
+# ----------------------------------------------------------------------------
+# Mask population ops — funct6=0x10
+#   vs1 = 0b10000  vpopc.m   (count active bits)
+#   vs1 = 0b10001  vfirst.m  (find first active bit)
+# ----------------------------------------------------------------------------
+:vpopc.m rd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x10 & vs1sel=16 & rd & vs2 & vm & maskSuf {
+    rd = RvvMaskFind(vs2);
+}
+:vfirst.m rd, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x10 & vs1sel=17 & rd & vs2 & vm & maskSuf {
+    rd = RvvMaskFind(vs2);
+}

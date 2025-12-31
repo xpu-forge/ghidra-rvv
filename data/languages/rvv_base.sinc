@@ -5,7 +5,7 @@
 #
 # Sources:
 #   - riscv-v-spec (RVV 1.0 ratified) - https://github.com/riscv/riscv-v-spec
-#   - LLVM RISC-V backend RVV intrinsic / pseudo definitions
+#   - LLVM RISC-V backend (llvm/lib/Target/RISCV/RISCVInstrInfoV.td)
 #   - Vendor docs: SiFive Intelligence X280/X390, Andes AndeStar V5,
 #     Esperanto ET-SoC-1, T-Head C906/C910 0.7.1
 #
@@ -16,11 +16,16 @@
 #     ranging from 128 bits up to 64 Kbits)
 #   - Vector CSRs per RVV 1.0 Chapter 3 (vstart, vxsat, vxrm, vcsr,
 #     vl, vtype, vlenb)
+#   - Scalar GPR x0..x31 used by RVV configuration instructions
+#   - Standard 32-bit instruction token (instr32) with RVV-relevant fields
+#   - vd / vs1 / vs2 / rd / rs1 / rs2 attached-variable tables
+#   - Mask suffix subtable (maskSuf) — emits ", v0.t" when vm=0
 #   - pcodeops for opaque RVV semantics that SLEIGH cannot express inline
 #     (variable-length vector ops parameterized by vtype/vl)
 #
-# Per-variant slaspecs (@include this file then layer real instruction
-# tables on top.
+# Per-variant slaspecs @include this file plus the topic .sinc files
+# (rvv_config, rvv_alu, rvv_float, rvv_memory, rvv_mask, rvv_reduction,
+# rvv_misc) they need.
 # ============================================================================
 
 # ----------------------------------------------------------------------------
@@ -36,12 +41,31 @@ define space global   type=ram_space size=8 default;
 define space register type=ram_space size=4;
 
 # ----------------------------------------------------------------------------
-# Scalar minimum (pc/ra/sp only — full RV64 GPR file lives in mainline RISC-V
-# processor module; this module focuses on the vector ISA layer).
+# Scalar GPR file (RV64GC integer registers).
+#
+# RVV configuration (vsetvl/vsetvli) and unit-stride / strided / indexed
+# loads/stores read base addresses and AVL from these GPRs. The mainline
+# Ghidra RISC-V module owns the canonical decoding of scalar ops; we keep
+# this minimal GPR file so the RVV constructors can name registers when
+# they appear as operands.
 # ----------------------------------------------------------------------------
 define register offset=0x0000 size=8 [
-    pc ra sp
+    x0  x1  x2  x3  x4  x5  x6  x7
+    x8  x9  x10 x11 x12 x13 x14 x15
+    x16 x17 x18 x19 x20 x21 x22 x23
+    x24 x25 x26 x27 x28 x29 x30 x31
 ];
+
+# Program counter (mainline RISC-V module owns the real PC tracking; this
+# is here so the cspec / pspec have a register to bind to in standalone use).
+define register offset=0x0100 size=8 [ pc ];
+
+# ra / sp are reserved for SLEIGH cspec wiring; their canonical homes are
+# the x1 / x2 entries above. We expose unique offsets so the cspec can
+# bind a stack pointer for standalone analysis without colliding with
+# the x-file. Real RISC-V ABI semantics still come from the mainline
+# RISCV processor module when this language layers over it.
+define register offset=0x0108 size=8 [ ra sp ];
 
 # ----------------------------------------------------------------------------
 # Vector registers v0..v31.
@@ -83,6 +107,66 @@ define register offset=0x0900 size=4 contextreg;
 define context contextreg
     phase=(0,0) noflow
 ;
+
+# ----------------------------------------------------------------------------
+# 32-bit instruction word — standard RISC-V instruction width.
+#
+# Field names cover the union of OP-V (opcode=0x57), LOAD-FP (0x07), and
+# STORE-FP (0x27) layouts used by RVV. Constructor patterns pick the
+# subset they need (e.g. funct6+vm+vs2+vs1 for OPIVV, or mop+lumop+nf+mew
+# for vector loads).
+#
+# RVV 1.0 spec §4 (Mapping for Vector Registers) and §7 (Vector Loads and
+# Stores) define every bit position used below.
+# ----------------------------------------------------------------------------
+define token instr32(32)
+    opcode    = (0,6)
+    rd        = (7,11)
+    vd        = (7,11)
+    funct3    = (12,14)
+    width     = (12,14)        # OP-V uses funct3 to encode width (OPIVV/OPIVX/OPIVI/OPMVV/OPMVX/OPFVV/OPFVF)
+    rs1       = (15,19)
+    vs1       = (15,19)
+    uimm5     = (15,19)
+    simm5     = (15,19) signed
+    vs1sel    = (15,19)        # disambiguator inside funct6=0x14 (vmsbf/vmsif/vmsof) and similar
+    rs2       = (20,24)
+    vs2       = (20,24)
+    zimm10    = (20,29)        # vsetivli zimm10 field (vtype immediate)
+    zimm11    = (20,30)        # vsetvli  zimm11 field (vtype immediate)
+    lumop     = (20,24)        # unit-stride load opcode sub-field
+    sumop     = (20,24)        # unit-stride store opcode sub-field
+    vm        = (25,25)        # mask bit (0 = masked by v0, 1 = unmasked)
+    funct6    = (26,31)        # OP-V funct6
+    mop       = (26,27)        # vector load/store mode (unit / strided / unordered / ordered)
+    mew       = (28,28)        # extended element width (memory ops)
+    nf        = (29,31)        # number of fields (segment loads/stores) — nf+1 fields
+    bit30     = (30,30)        # vsetivli discriminator
+    bit31     = (31,31)        # vsetvli/vsetivli/vsetvl discriminator
+    funct7    = (25,31)        # for vsetvl (funct7=0x40)
+;
+
+# ----------------------------------------------------------------------------
+# Vector register operands (printed as v0..v31).
+# ----------------------------------------------------------------------------
+attach variables [ vd vs1 vs2 ] [
+    v0  v1  v2  v3  v4  v5  v6  v7
+    v8  v9  v10 v11 v12 v13 v14 v15
+    v16 v17 v18 v19 v20 v21 v22 v23
+    v24 v25 v26 v27 v28 v29 v30 v31
+];
+
+# Scalar GPR operands.
+attach variables [ rd rs1 rs2 ] [
+    x0  x1  x2  x3  x4  x5  x6  x7
+    x8  x9  x10 x11 x12 x13 x14 x15
+    x16 x17 x18 x19 x20 x21 x22 x23
+    x24 x25 x26 x27 x28 x29 x30 x31
+];
+
+# Mask suffix: vm=0 means "masked by v0", vm=1 means unmasked.
+maskSuf: ", v0.t" is vm=0  { }
+maskSuf: ""        is vm=1  { }
 
 # ----------------------------------------------------------------------------
 # Pcodeops for opaque RVV semantics.

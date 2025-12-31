@@ -18,17 +18,47 @@
 #
 # We expose RvvMatConfig / RvvMatLoad / RvvMatMul / RvvMatStore pcodeops
 # so downstream code can begin to model proposals as encodings firm up.
-# Per-proposal slaspecs may eventually fork from this one.
+# Per-proposal slaspecs may eventually fork from this one (e.g.,
+# rvv_matrix_rva.slaspec, rvv_matrix_thead.slaspec).
+#
+# M1 covers the standard RVV 1.0 base instructions plus generic matrix
+# placeholders; M2 will split into per-proposal sinc files.
 # ============================================================================
 
 @include "rvv_base.sinc"
+@include "rvv_config.sinc"
+@include "rvv_alu.sinc"
+@include "rvv_float.sinc"
+@include "rvv_memory.sinc"
+@include "rvv_mask.sinc"
+@include "rvv_reduction.sinc"
+@include "rvv_misc.sinc"
 
-define token instr32(32)
-    bits = (0,31)
-;
+# ----------------------------------------------------------------------------
+# Generic matrix-extension placeholder constructors.
+#
+# Encodings here are TENTATIVE and reserve specific (funct6, funct3) slots
+# for the working-group RISC-V Vector Matrix proposal. M2 / M3 will refine
+# these as the spec converges.
+# ----------------------------------------------------------------------------
 
-# Single placeholder constructor — emits a generic matrix op until the
-# winning proposal is known.
-:rvv_matrix_unk bits is bits {
-    RvvMatMul();
+# mcfg — matrix configuration (tile shape / dtype).
+# Placeholder: funct7=0x41 in OP-V space.
+:mcfg rd, rs1, rs2  is opcode=0x57 & funct3=7 & funct7=0x41 & rd & rs1 & rs2 {
+    RvvMatConfig(rs1, rs2);
+}
+
+# mmul.tile — generic tile matmul, OPMVV funct6=0x3A.
+:mmul.tile vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x3A & vm=1 & vd & vs2 & vs1 {
+    RvvMatMul(vs2, vs1);
+}
+
+# mtload.tile — matrix tile load (uses LOAD-FP funct3=4 placeholder).
+:mtload.tile vd, "("^rs1^")"  is opcode=0x07 & mop=2 & lumop=0x14 & nf=0 & mew=0 & vd & rs1 & vm=1 {
+    RvvMatLoad(rs1);
+}
+
+# mtstore.tile — matrix tile store.
+:mtstore.tile vd, "("^rs1^")"  is opcode=0x27 & mop=2 & sumop=0x14 & nf=0 & mew=0 & vd & rs1 & vm=1 {
+    RvvMatStore(rs1, vd);
 }

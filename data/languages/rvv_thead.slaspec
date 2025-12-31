@@ -1,20 +1,25 @@
 # ============================================================================
-# T-Head / Alibaba C906/C910 RVV 0.7.1 (pre-1.0 draft) — SLEIGH spec
-# (skeleton).
+# T-Head / Alibaba C906 / C910 RVV 0.7.1 (pre-1.0 draft) — SLEIGH spec.
 #
-# Status: PLACEHOLDER. T-Head's C906 (low-power) and C910 (server) cores
-# shipped *before* RVV 1.0 was ratified. They implement RVV 0.7.1, which
-# differs from 1.0 in non-trivial ways:
+# T-Head's C906 (low-power) and C910 (server) cores shipped *before* RVV 1.0
+# was ratified. They implement RVV 0.7.1, which differs from 1.0 in
+# non-trivial ways:
 #
-#   - Different vsetvli/vsetvl encoding (no LMUL=fractional)
+#   - Different vsetvli encoding (no LMUL=fractional, no vta/vma bits)
 #   - Different vtype layout (no vma/vta)
-#   - Several opcodes renamed/repurposed between 0.7.1 and 1.0
-#   - Custom "XTheadVector" namespace extensions (T-Head extension family
-#     XTheadVdot, XTheadVfp, XTheadVMatrix)
+#   - Several opcodes renamed / repurposed between 0.7.1 and 1.0
+#   - Custom "XTheadVector" namespace extensions: XTheadVdot, XTheadVfp,
+#     XTheadVMatrix
 #
 # This variant exists to disassemble *legacy* C906/C910 firmware that
-# predates RVV 1.0 ratification. Encodings TODO based on the T-Head
-# XuanTie OpenC906/OpenC910 verilog and toolchain patches.
+# predates RVV 1.0 ratification. M1 inherits the RVV 1.0 arithmetic and
+# memory ops that share the same encoding (the funct6/funct3 spaces are
+# largely compatible for vadd / vsub / vmul / vle.v / vse.v); it adds a
+# T-Head-specific configuration constructor for the 0.7.1 vsetvli (which
+# omits vta/vma) and a placeholder for the XThead* namespace.
+#
+# RvvAnalyzer.java handles the variant-specific vtype layout difference
+# at annotation time (no vma/vta bits in 0.7.1 vtype).
 #
 # References:
 #   - https://github.com/T-head-Semi/openc910
@@ -22,11 +27,31 @@
 # ============================================================================
 
 @include "rvv_base.sinc"
+@include "rvv_alu.sinc"
+@include "rvv_memory.sinc"
+@include "rvv_mask.sinc"
+@include "rvv_reduction.sinc"
+@include "rvv_misc.sinc"
 
-define token instr32(32)
-    bits = (0,31)
-;
+# ----------------------------------------------------------------------------
+# T-Head 0.7.1 vsetvli — same encoding as RVV 1.0 vsetvli but the vtype
+# immediate uses a different layout (no vta/vma).
+#
+# bit31=0, funct3=111, vtype in zimm11.
+# ----------------------------------------------------------------------------
+:th.vsetvli rd, rs1, zimm11  is opcode=0x57 & funct3=7 & bit31=0 & rd & rs1 & zimm11 {
+    RvvSetVl(rs1, zimm11:4);
+}
 
-:th_rvv_unk bits is bits {
-    RvvVendorOp();
+:th.vsetvl rd, rs1, rs2  is opcode=0x57 & funct3=7 & funct7=0x40 & rd & rs1 & rs2 {
+    RvvSetVl(rs1, rs2);
+}
+
+# ----------------------------------------------------------------------------
+# XTheadVdot — Int8 dot-product family (T-Head custom).
+# Placeholder funct6 = 0x3D (subject to confirmation against XTheadVector LLVM
+# patches in M2).
+# ----------------------------------------------------------------------------
+:th.vmaqa.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x3D & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
 }

@@ -1,8 +1,9 @@
 # ============================================================================
-# Andes V5 RVV — SLEIGH spec (skeleton).
+# Andes V5 RVV — SLEIGH spec.
 #
-# Status: PLACEHOLDER. Andes V5 RVV (AndeStar V5, NX27V, AX45MPV) ships
-# standard RVV 1.0 plus the following Andes-specific extensions:
+# Layers Andes-specific extensions on top of the standard RVV 1.0
+# instruction set. AndeStar V5 / NX27V / AX45MPV ship standard RVV 1.0
+# plus the following Andes-specific extensions:
 #
 #   - AndeStar V5 DSP extension (sub-word SIMD across GPRs)
 #   - Andes-V5 packed-FP16 intrinsics
@@ -10,14 +11,27 @@
 #
 # Vendor docs:
 #   https://www.andestech.com/en/products-solutions/andestar-v5-architecture/
+#
+# M1 inherits the full RVV 1.0 instruction set and exposes a small set of
+# Andes-specific placeholder constructors routed through RvvVendorOp.
+# Concrete encodings (custom-0/1 opcode space, funct fields) come in M2.
 # ============================================================================
 
 @include "rvv_base.sinc"
+@include "rvv_config.sinc"
+@include "rvv_alu.sinc"
+@include "rvv_float.sinc"
+@include "rvv_memory.sinc"
+@include "rvv_mask.sinc"
+@include "rvv_reduction.sinc"
+@include "rvv_misc.sinc"
 
-define token instr32(32)
-    bits = (0,31)
-;
+# Andes packed-FP16 vector add — placeholder in OP-V reserved funct6=0x3A.
+:an.vfaddh.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x3A & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
 
-:an_rvv_unk bits is bits {
-    RvvVendorOp();
+# Andes packed-FP16 vector mul — placeholder funct6=0x3B.
+:an.vfmulh.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=1 & funct6=0x3B & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
 }
