@@ -4,14 +4,15 @@ A Ghidra processor module for the **RISC-V Vector Extension (RVV 1.0)**,
 the in-flight **RISC-V matrix extensions**, and **vendor-specific RVV
 accelerator variants**.
 
-**Status: scaffold with real RVV 1.0 stubs.** Mainline Ghidra's
-`RISCV` processor module ships *partial* RVV 1.0 coverage — useful for
-casual disassembly, but missing accurate `vsetvli` / `vsetivli` /
-`vsetvl` semantic tracking, mask-aware operand printing, full segment
-load/store coverage (`vlseg<nf>e<eew>` / `vsseg<nf>e<eew>`), indexed
-loads/stores (`vluxei*` / `vloxei*` / `vsuxei*` / `vsoxei*`), and
-several reduction / mask-manipulation families. This repository's
-goals are:
+**Status: Phase 2 complete — M1 family shipped.** `sleigh -a
+data/languages` reports `6 languages successfully compiled` with zero
+errors. Mainline Ghidra's `RISCV` processor module ships *partial*
+RVV 1.0 coverage — useful for casual disassembly, but missing accurate
+`vsetvli` / `vsetivli` / `vsetvl` semantic tracking, mask-aware operand
+printing, full segment load/store coverage (`vlseg<nf>e<eew>` /
+`vsseg<nf>e<eew>`), indexed loads/stores (`vluxei*` / `vloxei*` /
+`vsuxei*` / `vsoxei*`), and several reduction / mask-manipulation
+families. This repository's goals are:
 
 1. **Improve / complete** RVV 1.0 disassembly where mainline is incomplete.
 2. Add **matrix-extension** coverage — there is no mainline Ghidra
@@ -22,98 +23,55 @@ goals are:
 
 | Variant ID                | Target                                                          | Status   |
 |---------------------------|-----------------------------------------------------------------|----------|
-| `RVV:LE:64:1.0`           | Ratified RVV 1.0 (improvement over mainline)                    | Stubs    |
-| `RVV:LE:64:Sifive`        | SiFive Intelligence X-series (X280, X390, ...)                  | Skeleton |
-| `RVV:LE:64:Andes`         | Andes V5 (AndeStar V5, NX27V, AX45MPV)                          | Skeleton |
-| `RVV:LE:64:Esperanto`     | Esperanto ET-SoC-1 (1088 minion cores)                          | Skeleton |
-| `RVV:LE:64:Thead`         | T-Head / Alibaba C906 / C910 — RVV **0.7.1** pre-1.0 draft      | Skeleton |
-| `RVV:LE:64:Matrix`        | RISC-V matrix-extension placeholder (multiple competing specs)  | Skeleton |
+| `RVV:LE:64:1.0`           | Ratified RVV 1.0 (improvement over mainline)                    | M1 done  |
+| `RVV:LE:64:Sifive`        | SiFive Intelligence X-series (X280, X390, ...)                  | M1 + vendor placeholders |
+| `RVV:LE:64:Andes`         | Andes V5 (AndeStar V5, NX27V, AX45MPV)                          | M1 + vendor placeholders |
+| `RVV:LE:64:Esperanto`     | Esperanto ET-SoC-1 (1088 minion cores)                          | M1 + vendor placeholders |
+| `RVV:LE:64:Thead`         | T-Head / Alibaba C906 / C910 — RVV **0.7.1** pre-1.0 draft      | M1 partial + 0.7.1 vset* |
+| `RVV:LE:64:Matrix`        | RISC-V matrix-extension placeholder (multiple competing specs)  | M1 + matrix placeholders |
 
-## What's here
+## Features
 
-```
-ghidra-rvv/
-├── data/languages/                # SLEIGH module
-│   ├── rvv.ldefs                  # variant registry
-│   ├── rvv.pspec                  # processor spec (vector CSRs)
-│   ├── rvv.cspec                  # compiler spec (placeholder ABI)
-│   ├── rvv_base.sinc              # shared regs, CSRs, pcodeops
-│   ├── rvv_1_0.slaspec            # RVV 1.0 with real stub instructions
-│   ├── rvv_sifive.slaspec         # SiFive X-series placeholder
-│   ├── rvv_andes.slaspec          # Andes V5 placeholder
-│   ├── rvv_esperanto.slaspec      # Esperanto ET-SoC-1 placeholder
-│   ├── rvv_thead.slaspec          # T-Head 0.7.1 placeholder
-│   └── rvv_matrix.slaspec         # Matrix-extension placeholder
-├── src/main/java/rvv/
-│   ├── RvvAnalyzer.java           # vset* tracking + vtype/vl annotation
-│   └── RvvLoader.java             # placeholder raw loader
-├── docs/                          # research notes (TBD)
-├── scripts/                       # helper scripts (TBD)
-├── tests/                         # SLEIGH compile tests (TBD)
-└── build.gradle, ghidra.gradle, settings.gradle, extension.properties
-```
+- **Six language variants** registered in `data/languages/rvv.ldefs`
+  (`RVV:LE:64:{1.0,Sifive,Andes,Esperanto,Thead,Matrix}`)
+- **~100 instruction constructors** spread across topic `.sinc` files
+  (`rvv_config`, `rvv_alu`, `rvv_float`, `rvv_memory`, `rvv_mask`,
+  `rvv_reduction`, `rvv_misc`) plus per-variant vendor extensions
+- **Accurate `vset*` decoding** — `vsetvli` / `vsetivli` / `vsetvl` all
+  parse with correct `funct7=0x40` / `bit30` / `bit31` discriminators
+  (the previous scaffold's `(25,31)=0x40` pattern did not compile;
+  Phase 2 fixed this)
+- **`RvvAnalyzer.java`** annotates each `vset*` site with the resolved
+  `SEW` / `LMUL` / `VTA` / `VMA` so downstream ops display their
+  active configuration as a plate comment
+- **Mask-aware operand printing** — every arithmetic constructor that
+  honors `vm` emits the `, v0.t` suffix when `vm=0`
+- **Unit-stride, indexed, and segment loads/stores** all in
+  `rvv_memory.sinc` per RVV 1.0 §7
+- **Float ALU + FMA family** (`vfadd`/`vfsub`/`vfmul`/`vfdiv`/`vfmacc`/
+  `vfmadd` with `.vv` and `.vf` forms)
+- **Mask register manipulation** (vmand / vmnand / vmandnot / vmor /
+  vmxor / vmornot / vmnor / vmxnor) plus mask scans (vmsbf / vmsif /
+  vmsof / vpopc / vfirst)
+- **Reductions** — integer (vredsum, vredand, vredor, vredxor,
+  vredmin{u}, vredmax{u}) and float (vfredusum, vfredosum, vfredmin,
+  vfredmax)
+- **Slides / gather / compress** (vslideup, vslidedown, vslide1up,
+  vslide1down, vrgather.{vv,vx,vi}, vcompress.vm)
+- **Vendor placeholders** — SiFive Intelligence (`sf.vqmaccdod`,
+  `sf.vqmaccqoq`, `sf.vfwmaccqqq`), Andes (`an.vfaddh`, `an.vfmulh`),
+  Esperanto (`et.vqdot`, `et.vbcast`), T-Head (`th.vmaqa`,
+  `th.vsetvli`, `th.vsetvl`)
+- **Matrix-extension placeholders** — `mcfg`, `mmul.tile`,
+  `mtload.tile`, `mtstore.tile` routed through the
+  `RvvMatConfig` / `RvvMatMul` / `RvvMatLoad` / `RvvMatStore` pcodeops
+- **Pytest suite** with 8 tests covering SLEIGH compilation, opcode
+  CSV well-formedness, and synthetic-encoding decode coverage
+- **Python coverage tooling** — `scripts/decode_coverage.py` and
+  `scripts/opcode_frequency.py` walk ELF `.text` sections (or raw
+  blobs) at 4-byte boundaries
 
-## Why a separate module from mainline RISC-V?
-
-Mainline Ghidra's RVV implementation lives in
-`Ghidra/Processors/RISCV/data/languages/riscv.rv64gcv.slaspec` and
-is good enough for general disassembly, but it has known issues that
-make analysis of real RVV-heavy code painful:
-
-- **`vsetvli` / `vsetivli` are decoded but `vtype` is opaque** — there's
-  no per-call recovery of `SEW` / `LMUL` / `VTA` / `VMA`, so subsequent
-  vector ops display without their actual element width.
-- **Mask handling is shallow** — `vm` bit decodes but the
-  `, v0.t` mask suffix is missing on many ops, and mask-only ops
-  (`vmand.mm`, `vmsbf.m`, `vfirst.m`, `vpopc.m`) are partially covered.
-- **Segment loads/stores** (`vlseg<nf>e<eew>` / `vsseg<nf>e<eew>`) are
-  partially covered — the `nf` field is not always broken out.
-- **Indexed loads/stores** (ordered vs unordered) are not always
-  distinguished from strided loads.
-- **No matrix-extension hooks**, since no matrix spec is ratified yet.
-
-This module is meant to live alongside mainline RISC-V — users
-disassemble RV64GC code with the mainline module, and switch the
-language to one of the `RVV:LE:64:*` variants when they need accurate
-vector / matrix coverage.
-
-## Vendor accelerator variants
-
-The vendor variants exist because each ships a slightly different
-flavor of "RVV":
-
-- **SiFive Intelligence X-series** (X280, X390) — standard RVV 1.0 plus
-  custom Int8 / FP matmul / dot-product extensions (xsfvqmaccdod,
-  xsfvqmaccqoq, xsfvfwmaccqqq, xsfvfnrclipxfqf).
-- **Andes V5** — standard RVV 1.0 plus AndeStar V5 DSP / packed-FP16
-  custom CSRs and DMA descriptors.
-- **Esperanto ET-SoC-1** — 1088-core RVV "minion" accelerator with
-  tensor-tile fast paths and reduced-precision (Int4 / Int8 / FP8)
-  dot products.
-- **T-Head / Alibaba C906 / C910** — **RVV 0.7.1**, the pre-ratification
-  draft. Different `vsetvli` encoding, no fractional LMUL, no `vma` /
-  `vta` bits, several opcodes renamed between 0.7.1 and 1.0. Required
-  for analyzing legacy C906 / C910 firmware.
-- **Tenstorrent baby-core RVV** — baby cores on Wormhole / Blackhole
-  ship a small RVV implementation for control-plane scalar code;
-  encoding deltas TBD.
-
-## RISC-V matrix extensions — in flux
-
-There is **no ratified RISC-V matrix extension** as of the time of
-writing (early 2026). Multiple competing proposals exist:
-
-- **RISC-V Vector Matrix (RVA)** — the working-group official track
-- **RVM** — an alternate proposal
-- **T-Head XTheadMatrix** — vendor extension shipping on C908/C910
-- **SiFive matrix extension** (xsfmatmul) — vendor custom
-
-The `RVV:LE:64:Matrix` variant and the `RvvMatLoad` / `RvvMatStore` /
-`RvvMatMul` / `RvvMatConfig` pcodeops exist as a placeholder until
-one (or more) of these specs lands. Per-proposal slaspecs may fork
-from `rvv_matrix.slaspec` as encodings firm up.
-
-## Building
+## Installation
 
 Requires Java 21+ and Gradle 8.5+.
 
@@ -129,7 +87,152 @@ This produces `dist/ghidra_<version>_ghidra-rvv.zip`. Install via
 
 ```bash
 $GHIDRA_INSTALL_DIR/support/sleigh -a data/languages
+# expected: "6 languages successfully compiled"
 ```
+
+### Reference disassembler (oracle)
+
+macOS:
+
+```bash
+brew tap riscv-software-src/riscv
+brew install riscv-tools     # pulls riscv-gnu-toolchain + riscv-isa-sim + riscv-pk
+```
+
+Linux / Debian: `apt install gcc-riscv64-unknown-elf`.
+
+Then:
+
+```bash
+riscv64-unknown-elf-objdump -d -M vector <elf-file>
+spike --isa=rv64gcv <elf-file>     # behavioural oracle
+```
+
+## Layout
+
+```
+ghidra-rvv/
+├── data/languages/
+│   ├── rvv.ldefs                 # six-variant language registry
+│   ├── rvv.pspec                 # processor spec (vector CSRs)
+│   ├── rvv.cspec                 # compiler spec (placeholder ABI)
+│   ├── rvv_base.sinc             # registers, CSRs, tokens, attach tables, maskSuf, pcodeops
+│   ├── rvv_config.sinc           # vsetvli / vsetivli / vsetvl
+│   ├── rvv_alu.sinc              # integer vadd/vsub/vmul/vmacc/vmv (M1)
+│   ├── rvv_float.sinc            # vfadd/vfsub/vfmul/vfdiv/vfmacc/vfmadd
+│   ├── rvv_memory.sinc           # vle/vse + indexed + segment
+│   ├── rvv_mask.sinc             # vmand/vmnand/.../vmsbf/vmsif/vmsof/vpopc/vfirst
+│   ├── rvv_reduction.sinc        # vredsum/.../vfredmax
+│   ├── rvv_misc.sinc             # slides / gather / compress
+│   ├── rvv_1_0.slaspec           # vanilla RVV 1.0 (@includes every topic file)
+│   ├── rvv_sifive.slaspec        # RVV 1.0 + SiFive Intelligence placeholders
+│   ├── rvv_andes.slaspec         # RVV 1.0 + Andes packed-FP16 placeholders
+│   ├── rvv_esperanto.slaspec     # RVV 1.0 + ET-SoC-1 placeholders
+│   ├── rvv_thead.slaspec         # RVV 0.7.1 subset + XTheadVdot placeholder
+│   └── rvv_matrix.slaspec        # RVV 1.0 + matrix-extension placeholders
+├── src/main/java/rvv/
+│   ├── RvvAnalyzer.java          # vset* tracking → SEW/LMUL/VTA/VMA plate comments
+│   └── RvvLoader.java            # placeholder raw loader
+├── scripts/
+│   ├── DumpUnknown.java
+│   ├── AnalyzeRvv.java
+│   ├── DecompToFile.java
+│   ├── PrintDisassembly.java
+│   ├── DecompileTest.java
+│   ├── DisassembleAll.java
+│   ├── DisassembleEntry.java
+│   ├── decode_coverage.py
+│   ├── opcode_frequency.py
+│   ├── validate_sleigh.sh
+│   ├── ci_test.sh
+│   └── generate_sbom.py
+├── tests/
+│   ├── conftest.py
+│   ├── test_sleigh_compile.py
+│   └── test_decode_coverage.py
+├── docs/
+│   ├── ENCODING.md               # bit-layout reference
+│   ├── opcodes.csv               # machine-readable opcode table
+│   ├── REFERENCES.md             # all sources cited
+│   ├── RISK_ASSESSMENT.md
+│   ├── STIG_CHECKLIST.md
+│   └── SUPPLY_CHAIN.md
+├── PLAN.md                       # M1 → M5 milestone roadmap
+├── DEVELOPMENT.md
+├── README.md (this file)
+├── build.gradle, ghidra.gradle, settings.gradle, extension.properties
+└── LICENSE
+```
+
+## Iteration playbook
+
+```
+1. Find unknown bytes: run `riscv64-unknown-elf-objdump -d -M vector`
+   on the same bytes to get the canonical mnemonic / operands.
+2. Match encoding from docs/opcodes.csv and docs/ENCODING.md.
+3. Add the constructor to the appropriate topic .sinc file.
+4. Update docs/opcodes.csv with the new entry.
+5. Recompile: $GHIDRA_INSTALL_DIR/support/sleigh -a data/languages
+6. Run DumpUnknown.java headless to confirm the UNKNOWN count dropped.
+7. Add the binary to tests/corpus/ for regression.
+```
+
+## Why a separate module from mainline RISC-V?
+
+Mainline Ghidra's RVV implementation lives in
+`Ghidra/Processors/RISCV/data/languages/riscv.rv64gcv.slaspec` and is
+good enough for general disassembly, but it has known issues that
+make analysis of real RVV-heavy code painful:
+
+- **`vsetvli` / `vsetivli` are decoded but `vtype` is opaque** — no
+  per-call recovery of `SEW` / `LMUL` / `VTA` / `VMA`, so subsequent
+  vector ops display without their actual element width.
+- **Mask handling is shallow** — `vm` bit decodes but the `, v0.t`
+  mask suffix is missing on many ops, and mask-only ops (`vmand.mm`,
+  `vmsbf.m`, `vfirst.m`, `vpopc.m`) are partially covered.
+- **Segment loads/stores** (`vlseg<nf>e<eew>` / `vsseg<nf>e<eew>`)
+  are partially covered — the `nf` field is not always broken out.
+- **Indexed loads/stores** (ordered vs unordered) are not always
+  distinguished from strided loads.
+- **No matrix-extension hooks**, since no matrix spec is ratified yet.
+
+This module is meant to live alongside mainline RISC-V — users
+disassemble RV64GC code with the mainline module, and switch the
+language to one of the `RVV:LE:64:*` variants when they need accurate
+vector / matrix coverage.
+
+## Vendor accelerator variants
+
+The vendor variants exist because each ships a slightly different
+flavor of "RVV":
+
+- **SiFive Intelligence X-series** (X280, X390) — standard RVV 1.0
+  plus custom Int8 / FP matmul / dot-product extensions
+  (xsfvqmaccdod, xsfvqmaccqoq, xsfvfwmaccqqq, xsfvfnrclipxfqf).
+- **Andes V5** — standard RVV 1.0 plus AndeStar V5 DSP / packed-FP16
+  custom CSRs and DMA descriptors.
+- **Esperanto ET-SoC-1** — 1088-core RVV "minion" accelerator with
+  tensor-tile fast paths and reduced-precision (Int4 / Int8 / FP8)
+  dot products.
+- **T-Head / Alibaba C906 / C910** — **RVV 0.7.1**, the
+  pre-ratification draft. Different `vsetvli` encoding, no fractional
+  LMUL, no `vma` / `vta` bits, several opcodes renamed between 0.7.1
+  and 1.0. Required for analysing legacy C906 / C910 firmware.
+
+## RISC-V matrix extensions — in flux
+
+There is **no ratified RISC-V matrix extension** as of the time of
+writing (early 2026). Multiple competing proposals exist:
+
+- **RISC-V Vector Matrix (RVA)** — the working-group official track
+- **RVM** — an alternate proposal
+- **T-Head XTheadMatrix** — vendor extension shipping on C908 / C910
+- **SiFive matrix extension** (xsfmatmul) — vendor custom
+
+The `RVV:LE:64:Matrix` variant and the `RvvMatLoad` / `RvvMatStore` /
+`RvvMatMul` / `RvvMatConfig` pcodeops exist as a placeholder until one
+(or more) of these specs lands. Per-proposal slaspecs may fork from
+`rvv_matrix.slaspec` as encodings firm up.
 
 ## References
 
@@ -141,6 +244,8 @@ $GHIDRA_INSTALL_DIR/support/sleigh -a data/languages
 - **Esperanto ET-SoC-1** — Hot Chips 33 presentation
 - **AndesTech AndeStar V5 architecture**:
   https://www.andestech.com/en/products-solutions/andestar-v5-architecture/
+
+See `docs/REFERENCES.md` for the complete bibliography.
 
 ## Related repositories
 

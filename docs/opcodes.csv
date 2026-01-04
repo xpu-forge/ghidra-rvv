@@ -1,0 +1,93 @@
+opcode_hex,funct3,funct6,mnemonic,category,operands,description,source
+0x57,7,-,vsetvli,config,"rd,rs1,zimm11",Set vl/vtype from rs1 and immediate vtype,RVV-1.0-Sec6
+0x57,7,-,vsetivli,config,"rd,uimm5,zimm10",Set vl from immediate AVL and immediate vtype,RVV-1.0-Sec6
+0x57,7,-,vsetvl,config,"rd,rs1,rs2",Set vl/vtype both from GPRs,RVV-1.0-Sec6
+0x57,0,0x00,vadd.vv,alu,"vd,vs2,vs1[,vm]",Integer vector-vector add,RVV-1.0-Sec11.1
+0x57,4,0x00,vadd.vx,alu,"vd,vs2,rs1[,vm]",Integer vector-scalar add,RVV-1.0-Sec11.1
+0x57,3,0x00,vadd.vi,alu,"vd,vs2,simm5[,vm]",Integer vector-immediate add,RVV-1.0-Sec11.1
+0x57,0,0x02,vsub.vv,alu,"vd,vs2,vs1[,vm]",Integer vector-vector subtract,RVV-1.0-Sec11.1
+0x57,4,0x02,vsub.vx,alu,"vd,vs2,rs1[,vm]",Integer vector-scalar subtract,RVV-1.0-Sec11.1
+0x57,4,0x03,vrsub.vx,alu,"vd,vs2,rs1[,vm]",Reverse subtract (rs1 - vs2),RVV-1.0-Sec11.1
+0x57,3,0x03,vrsub.vi,alu,"vd,vs2,simm5[,vm]",Reverse subtract (imm - vs2),RVV-1.0-Sec11.1
+0x57,2,0x25,vmul.vv,alu,"vd,vs2,vs1[,vm]",Integer vector-vector multiply,RVV-1.0-Sec11.10
+0x57,6,0x25,vmul.vx,alu,"vd,vs2,rs1[,vm]",Integer vector-scalar multiply,RVV-1.0-Sec11.10
+0x57,2,0x2D,vmacc.vv,alu,"vd,vs1,vs2[,vm]",Multiply-accumulate vd += vs1*vs2,RVV-1.0-Sec11.13
+0x57,6,0x2D,vmacc.vx,alu,"vd,rs1,vs2[,vm]",Multiply-accumulate vd += rs1*vs2,RVV-1.0-Sec11.13
+0x57,0,0x17,vmv.v.v,alu,"vd,vs1",Vector-vector move (vs1 -> vd),RVV-1.0-Sec11.16
+0x57,4,0x17,vmv.v.x,alu,"vd,rs1",Splat scalar GPR across vd,RVV-1.0-Sec11.16
+0x57,3,0x17,vmv.v.i,alu,"vd,simm5",Splat 5-bit immediate across vd,RVV-1.0-Sec11.16
+0x07,0,-,vle8.v,memory,"vd,(rs1)[,vm]",Unit-stride load 8-bit elements,RVV-1.0-Sec7.4
+0x07,5,-,vle16.v,memory,"vd,(rs1)[,vm]",Unit-stride load 16-bit elements,RVV-1.0-Sec7.4
+0x07,6,-,vle32.v,memory,"vd,(rs1)[,vm]",Unit-stride load 32-bit elements,RVV-1.0-Sec7.4
+0x07,7,-,vle64.v,memory,"vd,(rs1)[,vm]",Unit-stride load 64-bit elements,RVV-1.0-Sec7.4
+0x27,0,-,vse8.v,memory,"vs3,(rs1)[,vm]",Unit-stride store 8-bit elements,RVV-1.0-Sec7.4
+0x27,5,-,vse16.v,memory,"vs3,(rs1)[,vm]",Unit-stride store 16-bit elements,RVV-1.0-Sec7.4
+0x27,6,-,vse32.v,memory,"vs3,(rs1)[,vm]",Unit-stride store 32-bit elements,RVV-1.0-Sec7.4
+0x27,7,-,vse64.v,memory,"vs3,(rs1)[,vm]",Unit-stride store 64-bit elements,RVV-1.0-Sec7.4
+0x07,-,-,vluxei.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered load,RVV-1.0-Sec7.6
+0x07,-,-,vloxei.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered load,RVV-1.0-Sec7.6
+0x27,-,-,vsuxei.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered store,RVV-1.0-Sec7.6
+0x27,-,-,vsoxei.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered store,RVV-1.0-Sec7.6
+0x07,-,-,vlseg.v,memory,"vd,(rs1)[,vm]",Segmented unit-stride load (nf fields),RVV-1.0-Sec7.8
+0x27,-,-,vsseg.v,memory,"vs3,(rs1)[,vm]",Segmented unit-stride store (nf fields),RVV-1.0-Sec7.8
+0x57,1,0x00,vfadd.vv,float,"vd,vs2,vs1[,vm]",FP vector-vector add,RVV-1.0-Sec13.2
+0x57,5,0x00,vfadd.vf,float,"vd,vs2,rs1[,vm]",FP vector-scalar add,RVV-1.0-Sec13.2
+0x57,1,0x02,vfsub.vv,float,"vd,vs2,vs1[,vm]",FP vector-vector subtract,RVV-1.0-Sec13.2
+0x57,5,0x02,vfsub.vf,float,"vd,vs2,rs1[,vm]",FP vector-scalar subtract,RVV-1.0-Sec13.2
+0x57,1,0x24,vfmul.vv,float,"vd,vs2,vs1[,vm]",FP vector-vector multiply,RVV-1.0-Sec13.4
+0x57,5,0x24,vfmul.vf,float,"vd,vs2,rs1[,vm]",FP vector-scalar multiply,RVV-1.0-Sec13.4
+0x57,1,0x20,vfdiv.vv,float,"vd,vs2,vs1[,vm]",FP vector-vector divide,RVV-1.0-Sec13.4
+0x57,5,0x20,vfdiv.vf,float,"vd,vs2,rs1[,vm]",FP vector-scalar divide,RVV-1.0-Sec13.4
+0x57,1,0x2C,vfmacc.vv,float,"vd,vs1,vs2[,vm]",Fused multiply-accumulate vd += vs1*vs2,RVV-1.0-Sec13.7
+0x57,5,0x2C,vfmacc.vf,float,"vd,rs1,vs2[,vm]",Fused multiply-accumulate vd += rs1*vs2,RVV-1.0-Sec13.7
+0x57,1,0x28,vfmadd.vv,float,"vd,vs1,vs2[,vm]",Fused multiply-add vd = vd*vs1 + vs2,RVV-1.0-Sec13.7
+0x57,5,0x28,vfmadd.vf,float,"vd,rs1,vs2[,vm]",Fused multiply-add vd = vd*rs1 + vs2,RVV-1.0-Sec13.7
+0x57,2,0x19,vmand.mm,mask,"vd,vs2,vs1",Mask AND,RVV-1.0-Sec15.2
+0x57,2,0x1D,vmnand.mm,mask,"vd,vs2,vs1",Mask NAND,RVV-1.0-Sec15.2
+0x57,2,0x18,vmandnot.mm,mask,"vd,vs2,vs1",Mask AND-NOT,RVV-1.0-Sec15.2
+0x57,2,0x1A,vmor.mm,mask,"vd,vs2,vs1",Mask OR,RVV-1.0-Sec15.2
+0x57,2,0x1B,vmxor.mm,mask,"vd,vs2,vs1",Mask XOR,RVV-1.0-Sec15.2
+0x57,2,0x1C,vmornot.mm,mask,"vd,vs2,vs1",Mask OR-NOT,RVV-1.0-Sec15.2
+0x57,2,0x1E,vmnor.mm,mask,"vd,vs2,vs1",Mask NOR,RVV-1.0-Sec15.2
+0x57,2,0x1F,vmxnor.mm,mask,"vd,vs2,vs1",Mask XNOR,RVV-1.0-Sec15.2
+0x57,2,0x14,vmsbf.m,mask,"vd,vs2[,vm]",Set before first active bit,RVV-1.0-Sec15.4
+0x57,2,0x14,vmsof.m,mask,"vd,vs2[,vm]",Set only first active bit,RVV-1.0-Sec15.4
+0x57,2,0x14,vmsif.m,mask,"vd,vs2[,vm]",Set including first active bit,RVV-1.0-Sec15.4
+0x57,2,0x10,vpopc.m,mask,"rd,vs2[,vm]",Count active mask bits,RVV-1.0-Sec15.5
+0x57,2,0x10,vfirst.m,mask,"rd,vs2[,vm]",Find first active mask bit,RVV-1.0-Sec15.6
+0x57,2,0x00,vredsum.vs,reduction,"vd,vs2,vs1[,vm]",Integer sum reduction,RVV-1.0-Sec14.1
+0x57,2,0x01,vredand.vs,reduction,"vd,vs2,vs1[,vm]",Integer AND reduction,RVV-1.0-Sec14.1
+0x57,2,0x02,vredor.vs,reduction,"vd,vs2,vs1[,vm]",Integer OR reduction,RVV-1.0-Sec14.1
+0x57,2,0x03,vredxor.vs,reduction,"vd,vs2,vs1[,vm]",Integer XOR reduction,RVV-1.0-Sec14.1
+0x57,2,0x04,vredminu.vs,reduction,"vd,vs2,vs1[,vm]",Unsigned min reduction,RVV-1.0-Sec14.1
+0x57,2,0x05,vredmin.vs,reduction,"vd,vs2,vs1[,vm]",Signed min reduction,RVV-1.0-Sec14.1
+0x57,2,0x06,vredmaxu.vs,reduction,"vd,vs2,vs1[,vm]",Unsigned max reduction,RVV-1.0-Sec14.1
+0x57,2,0x07,vredmax.vs,reduction,"vd,vs2,vs1[,vm]",Signed max reduction,RVV-1.0-Sec14.1
+0x57,1,0x01,vfredusum.vs,reduction,"vd,vs2,vs1[,vm]",FP unordered sum reduction,RVV-1.0-Sec14.3
+0x57,1,0x03,vfredosum.vs,reduction,"vd,vs2,vs1[,vm]",FP ordered sum reduction,RVV-1.0-Sec14.3
+0x57,1,0x05,vfredmin.vs,reduction,"vd,vs2,vs1[,vm]",FP min reduction,RVV-1.0-Sec14.3
+0x57,1,0x07,vfredmax.vs,reduction,"vd,vs2,vs1[,vm]",FP max reduction,RVV-1.0-Sec14.3
+0x57,4,0x0E,vslideup.vx,misc,"vd,vs2,rs1[,vm]",Slide vector up by rs1 elements,RVV-1.0-Sec16.3
+0x57,3,0x0E,vslideup.vi,misc,"vd,vs2,uimm5[,vm]",Slide vector up by uimm5 elements,RVV-1.0-Sec16.3
+0x57,4,0x0F,vslidedown.vx,misc,"vd,vs2,rs1[,vm]",Slide vector down by rs1 elements,RVV-1.0-Sec16.3
+0x57,3,0x0F,vslidedown.vi,misc,"vd,vs2,uimm5[,vm]",Slide vector down by uimm5 elements,RVV-1.0-Sec16.3
+0x57,6,0x0E,vslide1up.vx,misc,"vd,vs2,rs1[,vm]",Slide up by 1 injecting rs1,RVV-1.0-Sec16.3
+0x57,6,0x0F,vslide1down.vx,misc,"vd,vs2,rs1[,vm]",Slide down by 1 injecting rs1,RVV-1.0-Sec16.3
+0x57,0,0x0C,vrgather.vv,misc,"vd,vs2,vs1[,vm]",Register gather by vs1 indices,RVV-1.0-Sec16.4
+0x57,4,0x0C,vrgather.vx,misc,"vd,vs2,rs1[,vm]",Register gather by rs1 (splat),RVV-1.0-Sec16.4
+0x57,3,0x0C,vrgather.vi,misc,"vd,vs2,uimm5[,vm]",Register gather by uimm5 (splat),RVV-1.0-Sec16.4
+0x57,2,0x17,vcompress.vm,misc,"vd,vs2,vs1",Compress active elements of vs2,RVV-1.0-Sec16.5
+0x57,2,0x3E,sf.vqmaccdod,vendor,"vd,vs2,vs1",SiFive Int8 dot-product matmul (UNVALIDATED),UNVALIDATED-SiFive-Intelligence-SDG
+0x57,2,0x3F,sf.vqmaccqoq,vendor,"vd,vs2,vs1",SiFive Int8 quad-out dot-product (UNVALIDATED),UNVALIDATED-SiFive-Intelligence-SDG
+0x57,1,0x3D,sf.vfwmaccqqq,vendor,"vd,vs2,vs1",SiFive FP widening matmul (UNVALIDATED),UNVALIDATED-SiFive-Intelligence-SDG
+0x57,1,0x3A,an.vfaddh.vv,vendor,"vd,vs2,vs1[,vm]",Andes packed-FP16 add (UNVALIDATED),UNVALIDATED-AndeStar-V5
+0x57,1,0x3B,an.vfmulh.vv,vendor,"vd,vs2,vs1[,vm]",Andes packed-FP16 multiply (UNVALIDATED),UNVALIDATED-AndeStar-V5
+0x57,2,0x3C,et.vqdot.vv,vendor,"vd,vs2,vs1[,vm]",Esperanto Int8 tensor dot (UNVALIDATED),UNVALIDATED-Esperanto-ETSoC1-HC33
+0x57,6,0x36,et.vbcast.vx,vendor,"vd,rs1[,vm]",Esperanto minion broadcast (UNVALIDATED),UNVALIDATED-Esperanto-ETSoC1-HC33
+0x57,7,-,th.vsetvli,config,"rd,rs1,zimm11",T-Head 0.7.1 vsetvli (no vta/vma),UNVALIDATED-T-Head-OpenC910
+0x57,7,-,th.vsetvl,config,"rd,rs1,rs2",T-Head 0.7.1 vsetvl,UNVALIDATED-T-Head-OpenC910
+0x57,2,0x3D,th.vmaqa.vv,vendor,"vd,vs2,vs1[,vm]",T-Head XTheadVdot Int8 dot (UNVALIDATED),UNVALIDATED-XTheadVector-LLVM
+0x57,7,-,mcfg,matrix,"rd,rs1,rs2",Matrix configuration (UNVALIDATED placeholder),UNVALIDATED-WG-RVA-Matrix-Track
+0x57,2,0x3A,mmul.tile,matrix,"vd,vs2,vs1",Matrix tile matmul (UNVALIDATED placeholder),UNVALIDATED-WG-RVA-Matrix-Track
+0x07,-,-,mtload.tile,matrix,"vd,(rs1)",Matrix tile load (UNVALIDATED placeholder),UNVALIDATED-WG-RVA-Matrix-Track
+0x27,-,-,mtstore.tile,matrix,"vs3,(rs1)",Matrix tile store (UNVALIDATED placeholder),UNVALIDATED-WG-RVA-Matrix-Track
