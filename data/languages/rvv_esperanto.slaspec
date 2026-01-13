@@ -27,12 +27,15 @@
 @include "rvv_reduction.sinc"
 @include "rvv_misc.sinc"
 
-# Esperanto Int8 tensor dot-product — placeholder funct6=0x3C, OPMVV.
-:et.vqdot.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x3C & vd & vs2 & vs1 & vm & maskSuf {
+# Esperanto Int8 tensor dot-product — placeholder in RISC-V custom-0 opcode
+# space (major opcode = 0x0B). The funct3 / funct6 slots within custom-0
+# are vendor-defined; we reserve funct3=2 / funct6=0x00 as a starting point
+# until the ET-SoC-1 minion ISA docs land.
+:et.vqdot.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x00 & vd & vs2 & vs1 & vm & maskSuf {
     RvvVendorOp(vs2, vs1);
 }
 
-# Esperanto minion-mesh broadcast — placeholder funct6=0x36, OPMVX.
-:et.vbcast.vx vd, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x36 & vs2=0 & vd & rs1 & vm & maskSuf {
+# Esperanto minion-mesh broadcast — placeholder in custom-0 OPMVX (funct3=6).
+:et.vbcast.vx vd, rs1^maskSuf  is opcode=0x0B & funct3=6 & funct6=0x01 & vs2=0 & vd & rs1 & vm & maskSuf {
     RvvVendorOp(rs1);
 }

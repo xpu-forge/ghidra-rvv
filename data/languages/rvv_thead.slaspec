@@ -49,9 +49,11 @@
 
 # ----------------------------------------------------------------------------
 # XTheadVdot — Int8 dot-product family (T-Head custom).
-# Placeholder funct6 = 0x3D (subject to confirmation against XTheadVector LLVM
-# patches in M2).
+# XTheadVdot lives in the T-Head custom opcode space (major opcode = 0x0B,
+# custom-0). The funct6 / funct3 sub-allocations come from T-Head's LLVM
+# XTheadVector / XTheadVdot patches; we reserve funct3=2 / funct6=0x02 as
+# the starting placeholder.
 # ----------------------------------------------------------------------------
-:th.vmaqa.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x3D & vd & vs2 & vs1 & vm & maskSuf {
+:th.vmaqa.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x02 & vd & vs2 & vs1 & vm & maskSuf {
     RvvVendorOp(vs2, vs1);
 }

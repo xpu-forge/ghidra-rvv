@@ -3,8 +3,16 @@
 #
 # Spec: RVV 1.0 §11 "Vector Integer Arithmetic Instructions".
 # Canonical LLVM encodings: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
-#   - VAdd / VSub / VRSub / VAnd / VOr / VXor classes
-#   - VMul / VMulh / VMacc classes (OPMVV / OPMVX)
+#   - VAdd / VSub / VRSub / VAnd / VOr / VXor classes (OPIVV/X/I, funct6 §11.1/§11.5)
+#   - VMin{u} / VMax{u}                                (OPIVV/X, §11.8)
+#   - VMul / VMulh{u,su} / VMacc / VNmsac /
+#     VMadd / VNmsub classes                           (OPMVV/X, §11.10/§11.13)
+#   - VDivu / VDiv / VRemu / VRem                      (OPMVV/X, §11.11)
+#   - VSll / VSrl / VSra                               (OPIVV/X/I, §11.6)
+#   - VNsrl / VNsra                                    (OPIVV/X/I, §11.7)
+#   - VWadd / VWsub / VWmul / VWmacc family            (OPMVV/X, §11.2/§11.12/§11.14)
+#   - VSExt / VZExt                                    (OPMVV, §11.3)
+#   - VMerge / VMv                                     (OPIVV/X/I, §11.16)
 #
 # OP-V uses funct3 to select the source-operand "shape":
 #   funct3 = 0   OPIVV  — vector-vector
@@ -50,28 +58,136 @@
 }
 
 # ----------------------------------------------------------------------------
-# vmul  (funct6 = 0x25, OPMVV / OPMVX — funct3 = 2 / 6)
+# vminu / vmin / vmaxu / vmax  (funct6 = 0x04..0x07, OPIVV/OPIVX)
+# RVV 1.0 §11.8 "Vector Integer Min/Max Instructions".
 # ----------------------------------------------------------------------------
-:vmul.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x25 & vd & vs2 & vs1 & vm & maskSuf {
+:vminu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x04 & vd & vs2 & vs1 & vm & maskSuf {
     RvvVecOp(vs2, vs1);
 }
-:vmul.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x25 & vd & vs2 & rs1 & vm & maskSuf {
+:vminu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x04 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vmin.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=0 & funct6=0x05 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vmin.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=4 & funct6=0x05 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vmaxu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x06 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vmaxu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x06 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vmax.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=0 & funct6=0x07 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vmax.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=4 & funct6=0x07 & vd & vs2 & rs1 & vm & maskSuf {
     RvvVecOp(vs2, rs1);
 }
 
 # ----------------------------------------------------------------------------
-# vmacc  (funct6 = 0x2D) — vd[i] += vs1[i] * vs2[i]
+# vand / vor / vxor  (funct6 = 0x09 / 0x0A / 0x0B, OPIVV/OPIVX/OPIVI)
+# RVV 1.0 §11.5 "Vector Bitwise Logical Instructions".
 # ----------------------------------------------------------------------------
-:vmacc.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x2D & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVecOp(vs1, vs2);
+:vand.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x09 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
 }
-:vmacc.vx vd, rs1, vs2^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x2D & vd & vs2 & rs1 & vm & maskSuf {
-    RvvVecOp(rs1, vs2);
+:vand.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x09 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vand.vi vd, vs2, simm5^maskSuf  is opcode=0x57 & funct3=3 & funct6=0x09 & vd & vs2 & simm5 & vm & maskSuf {
+    RvvVecOp(vs2, simm5:1);
+}
+:vor.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=0 & funct6=0x0A & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vor.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=4 & funct6=0x0A & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vor.vi vd, vs2, simm5^maskSuf   is opcode=0x57 & funct3=3 & funct6=0x0A & vd & vs2 & simm5 & vm & maskSuf {
+    RvvVecOp(vs2, simm5:1);
+}
+:vxor.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x0B & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vxor.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x0B & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vxor.vi vd, vs2, simm5^maskSuf  is opcode=0x57 & funct3=3 & funct6=0x0B & vd & vs2 & simm5 & vm & maskSuf {
+    RvvVecOp(vs2, simm5:1);
 }
 
 # ----------------------------------------------------------------------------
-# vmv.v.* — vector-register move (funct6=0x17, vm=1, vs2=0)
+# vsll / vsrl / vsra  (funct6 = 0x25 / 0x28 / 0x29, OPIVV/OPIVX/OPIVI)
+# RVV 1.0 §11.6 "Vector Single-Width Shift Instructions".
+# For OPIVI forms the shift amount is encoded in the vs1 field as a uimm5.
 # ----------------------------------------------------------------------------
+:vsll.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x25 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vsll.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x25 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vsll.vi vd, vs2, uimm5^maskSuf  is opcode=0x57 & funct3=3 & funct6=0x25 & vd & vs2 & uimm5 & vm & maskSuf {
+    RvvVecOp(vs2, uimm5:1);
+}
+:vsrl.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x28 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vsrl.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x28 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vsrl.vi vd, vs2, uimm5^maskSuf  is opcode=0x57 & funct3=3 & funct6=0x28 & vd & vs2 & uimm5 & vm & maskSuf {
+    RvvVecOp(vs2, uimm5:1);
+}
+:vsra.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x29 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vsra.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x29 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vsra.vi vd, vs2, uimm5^maskSuf  is opcode=0x57 & funct3=3 & funct6=0x29 & vd & vs2 & uimm5 & vm & maskSuf {
+    RvvVecOp(vs2, uimm5:1);
+}
+
+# ----------------------------------------------------------------------------
+# vnsrl / vnsra  (funct6 = 0x2C / 0x2D, OPIVV/OPIVX/OPIVI)
+# RVV 1.0 §11.7 "Vector Narrowing Integer Right Shift Instructions".
+# Narrows 2*SEW -> SEW. Disassembler keeps the same operand shape.
+# ----------------------------------------------------------------------------
+:"vnsrl.wv" vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x2C & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:"vnsrl.wx" vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x2C & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:"vnsrl.wi" vd, vs2, uimm5^maskSuf  is opcode=0x57 & funct3=3 & funct6=0x2C & vd & vs2 & uimm5 & vm & maskSuf {
+    RvvVecOp(vs2, uimm5:1);
+}
+:"vnsra.wv" vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x2D & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:"vnsra.wx" vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=4 & funct6=0x2D & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:"vnsra.wi" vd, vs2, uimm5^maskSuf  is opcode=0x57 & funct3=3 & funct6=0x2D & vd & vs2 & uimm5 & vm & maskSuf {
+    RvvVecOp(vs2, uimm5:1);
+}
+
+# ----------------------------------------------------------------------------
+# vmerge / vmv.v.*  (funct6 = 0x17, §11.15 / §11.16)
+# vmerge is the masked form (vm=0), vmv.v.* is the unmasked form (vm=1, vs2=0).
+# ----------------------------------------------------------------------------
+:vmerge.vvm vd, vs2, vs1, "v0"  is opcode=0x57 & funct3=0 & funct6=0x17 & vm=0 & vd & vs2 & vs1 {
+    RvvVecOp(vs2, vs1);
+}
+:vmerge.vxm vd, vs2, rs1, "v0"  is opcode=0x57 & funct3=4 & funct6=0x17 & vm=0 & vd & vs2 & rs1 {
+    RvvVecOp(vs2, rs1);
+}
+:vmerge.vim vd, vs2, simm5, "v0"  is opcode=0x57 & funct3=3 & funct6=0x17 & vm=0 & vd & vs2 & simm5 {
+    RvvVecOp(vs2, simm5:1);
+}
 :vmv.v.v vd, vs1  is opcode=0x57 & funct3=0 & funct6=0x17 & vm=1 & vs2=0 & vd & vs1 {
     RvvVecOp(vs1, 0:1);
 }
@@ -80,4 +196,248 @@
 }
 :vmv.v.i vd, simm5  is opcode=0x57 & funct3=3 & funct6=0x17 & vm=1 & vs2=0 & vd & simm5 {
     RvvVecOp(simm5:1, 0:1);
+}
+
+# ----------------------------------------------------------------------------
+# Integer min/max signed and unsigned — OPMVV alternates (§11.11 div/rem live
+# in the OPMVV funct6=0x20..0x23 slots).
+# ----------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------
+# vdivu / vdiv / vremu / vrem  (funct6 = 0x20..0x23, OPMVV/OPMVX)
+# RVV 1.0 §11.11 "Vector Integer Divide Instructions".
+# ----------------------------------------------------------------------------
+:vdivu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x20 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vdivu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x20 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vdiv.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x21 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vdiv.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x21 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vremu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x22 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vremu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x22 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vrem.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x23 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vrem.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x23 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# vmul / vmulh / vmulhu / vmulhsu  (funct6 = 0x25 / 0x27 / 0x24 / 0x26, OPMVV/OPMVX)
+# RVV 1.0 §11.10 "Vector Single-Width Integer Multiply Instructions".
+# ----------------------------------------------------------------------------
+:vmulhu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x24 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vmulhu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x24 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vmul.vv vd, vs2, vs1^maskSuf    is opcode=0x57 & funct3=2 & funct6=0x25 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vmul.vx vd, vs2, rs1^maskSuf    is opcode=0x57 & funct3=6 & funct6=0x25 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vmulhsu.vv vd, vs2, vs1^maskSuf is opcode=0x57 & funct3=2 & funct6=0x26 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vmulhsu.vx vd, vs2, rs1^maskSuf is opcode=0x57 & funct3=6 & funct6=0x26 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vmulh.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x27 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vmulh.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x27 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# FMA family: vmadd / vnmsub / vmacc / vnmsac
+#   vmadd  vd[i] = vd*vs1 + vs2     (funct6 = 0x29)
+#   vnmsub vd[i] = -(vd*vs1) + vs2  (funct6 = 0x2B)
+#   vmacc  vd[i] = vs1*vs2 + vd     (funct6 = 0x2D)
+#   vnmsac vd[i] = -(vs1*vs2) + vd  (funct6 = 0x2F)
+# RVV 1.0 §11.13 "Vector Single-Width Integer Multiply-Add Instructions".
+# ----------------------------------------------------------------------------
+:vmadd.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x29 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs1, vs2);
+}
+:vmadd.vx vd, rs1, vs2^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x29 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+:vnmsub.vv vd, vs1, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x2B & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs1, vs2);
+}
+:vnmsub.vx vd, rs1, vs2^maskSuf is opcode=0x57 & funct3=6 & funct6=0x2B & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+:vmacc.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x2D & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs1, vs2);
+}
+:vmacc.vx vd, rs1, vs2^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x2D & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+:vnmsac.vv vd, vs1, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x2F & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs1, vs2);
+}
+:vnmsac.vx vd, rs1, vs2^maskSuf is opcode=0x57 & funct3=6 & funct6=0x2F & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+
+# ----------------------------------------------------------------------------
+# Widening adds/subtracts (funct6 = 0x30..0x37, OPMVV/OPMVX)
+# RVV 1.0 §11.2 "Vector Widening Integer Add/Subtract".
+#   0x30 vwaddu     0x31 vwadd     0x32 vwsubu     0x33 vwsub
+#   0x34 vwaddu.w   0x35 vwadd.w   0x36 vwsubu.w   0x37 vwsub.w
+# ----------------------------------------------------------------------------
+:vwaddu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x30 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vwaddu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x30 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vwadd.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x31 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vwadd.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x31 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vwsubu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x32 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vwsubu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x32 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vwsub.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x33 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vwsub.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x33 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:"vwaddu.wv" vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x34 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:"vwaddu.wx" vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x34 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:"vwadd.wv" vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x35 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:"vwadd.wx" vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x35 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:"vwsubu.wv" vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x36 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:"vwsubu.wx" vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x36 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:"vwsub.wv" vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x37 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:"vwsub.wx" vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x37 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# Widening multiplies (funct6 = 0x38 / 0x3A / 0x3B, OPMVV/OPMVX)
+# RVV 1.0 §11.12 "Vector Widening Integer Multiply".
+#   0x38 vwmulu    0x3A vwmulsu    0x3B vwmul
+# ----------------------------------------------------------------------------
+:vwmulu.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x38 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vwmulu.vx vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x38 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vwmulsu.vv vd, vs2, vs1^maskSuf is opcode=0x57 & funct3=2 & funct6=0x3A & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vwmulsu.vx vd, vs2, rs1^maskSuf is opcode=0x57 & funct3=6 & funct6=0x3A & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+:vwmul.vv vd, vs2, vs1^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x3B & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs2, vs1);
+}
+:vwmul.vx vd, vs2, rs1^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x3B & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# Widening multiply-add (funct6 = 0x3C..0x3F, OPMVV/OPMVX)
+# RVV 1.0 §11.14 "Vector Widening Integer Multiply-Add".
+#   0x3C vwmaccu   0x3D vwmacc    0x3E vwmaccus (vx-only)   0x3F vwmaccsu
+# ----------------------------------------------------------------------------
+:vwmaccu.vv vd, vs1, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x3C & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs1, vs2);
+}
+:vwmaccu.vx vd, rs1, vs2^maskSuf  is opcode=0x57 & funct3=6 & funct6=0x3C & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+:vwmacc.vv vd, vs1, vs2^maskSuf   is opcode=0x57 & funct3=2 & funct6=0x3D & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs1, vs2);
+}
+:vwmacc.vx vd, rs1, vs2^maskSuf   is opcode=0x57 & funct3=6 & funct6=0x3D & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+:vwmaccus.vx vd, rs1, vs2^maskSuf is opcode=0x57 & funct3=6 & funct6=0x3E & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+:vwmaccsu.vv vd, vs1, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x3F & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVecOp(vs1, vs2);
+}
+:vwmaccsu.vx vd, rs1, vs2^maskSuf is opcode=0x57 & funct3=6 & funct6=0x3F & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVecOp(rs1, vs2);
+}
+
+# ----------------------------------------------------------------------------
+# vsext / vzext  (funct6 = 0x12, OPMVV, vs1 sub-select)
+# RVV 1.0 §11.3 "Vector Integer Extension".
+#   vs1 = 0b00010  vzext.vf8
+#   vs1 = 0b00011  vsext.vf8
+#   vs1 = 0b00100  vzext.vf4
+#   vs1 = 0b00101  vsext.vf4
+#   vs1 = 0b00110  vzext.vf2
+#   vs1 = 0b00111  vsext.vf2
+# ----------------------------------------------------------------------------
+:"vzext.vf8" vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x12 & vs1sel=2 & vd & vs2 & vm & maskSuf {
+    RvvVecOp(vs2, 0:1);
+}
+:"vsext.vf8" vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x12 & vs1sel=3 & vd & vs2 & vm & maskSuf {
+    RvvVecOp(vs2, 0:1);
+}
+:"vzext.vf4" vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x12 & vs1sel=4 & vd & vs2 & vm & maskSuf {
+    RvvVecOp(vs2, 0:1);
+}
+:"vsext.vf4" vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x12 & vs1sel=5 & vd & vs2 & vm & maskSuf {
+    RvvVecOp(vs2, 0:1);
+}
+:"vzext.vf2" vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x12 & vs1sel=6 & vd & vs2 & vm & maskSuf {
+    RvvVecOp(vs2, 0:1);
+}
+:"vsext.vf2" vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x12 & vs1sel=7 & vd & vs2 & vm & maskSuf {
+    RvvVecOp(vs2, 0:1);
+}
+
+# ----------------------------------------------------------------------------
+# vmv.x.s / vmv.s.x  (funct6 = 0x10, OPMVV / OPMVX)
+# RVV 1.0 §16.1 "Integer Scalar Move Instructions".
+#   vmv.x.s rd, vs2   funct3=2, vs1=0      — extract element 0 of vs2 to rd
+#   vmv.s.x vd, rs1   funct3=6, vs2=0      — write rs1 into element 0 of vd
+# ----------------------------------------------------------------------------
+:vmv.x.s rd, vs2  is opcode=0x57 & funct3=2 & funct6=0x10 & vm=1 & vs1=0 & rd & vs2 {
+    rd = RvvVecOp(vs2, 0:1);
+}
+:vmv.s.x vd, rs1  is opcode=0x57 & funct3=6 & funct6=0x10 & vm=1 & vs2=0 & vd & rs1 {
+    RvvVecOp(rs1, 0:1);
 }

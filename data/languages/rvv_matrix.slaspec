@@ -43,22 +43,24 @@
 # ----------------------------------------------------------------------------
 
 # mcfg — matrix configuration (tile shape / dtype).
-# Placeholder: funct7=0x41 in OP-V space.
-:mcfg rd, rs1, rs2  is opcode=0x57 & funct3=7 & funct7=0x41 & rd & rs1 & rs2 {
+# Placeholder in custom-3 opcode space (major opcode = 0x7B). The matrix
+# extension is unratified so we keep these out of OP-V to avoid colliding
+# with future RVV 1.0 allocations.
+:mcfg rd, rs1, rs2  is opcode=0x7B & funct3=7 & funct7=0x00 & rd & rs1 & rs2 {
     RvvMatConfig(rs1, rs2);
 }
 
-# mmul.tile — generic tile matmul, OPMVV funct6=0x3A.
-:mmul.tile vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x3A & vm=1 & vd & vs2 & vs1 {
+# mmul.tile — generic tile matmul, custom-3 OPMVV slot.
+:mmul.tile vd, vs2, vs1  is opcode=0x7B & funct3=2 & funct6=0x00 & vm=1 & vd & vs2 & vs1 {
     RvvMatMul(vs2, vs1);
 }
 
-# mtload.tile — matrix tile load (uses LOAD-FP funct3=4 placeholder).
-:mtload.tile vd, "("^rs1^")"  is opcode=0x07 & mop=2 & lumop=0x14 & nf=0 & mew=0 & vd & rs1 & vm=1 {
+# mtload.tile — matrix tile load (custom-3 load form).
+:mtload.tile vd, "("^rs1^")"  is opcode=0x7B & funct3=0 & funct6=0x10 & vd & rs1 & vm=1 & vs2=0 & vs1=0 {
     RvvMatLoad(rs1);
 }
 
-# mtstore.tile — matrix tile store.
-:mtstore.tile vd, "("^rs1^")"  is opcode=0x27 & mop=2 & sumop=0x14 & nf=0 & mew=0 & vd & rs1 & vm=1 {
+# mtstore.tile — matrix tile store (custom-3 store form).
+:mtstore.tile vd, "("^rs1^")"  is opcode=0x7B & funct3=1 & funct6=0x11 & vd & rs1 & vm=1 & vs2=0 & vs1=0 {
     RvvMatStore(rs1, vd);
 }

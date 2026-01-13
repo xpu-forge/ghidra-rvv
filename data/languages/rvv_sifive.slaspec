@@ -28,23 +28,25 @@
 # ----------------------------------------------------------------------------
 # SiFive Intelligence X-series custom extension placeholders.
 #
-# Encodings here are NOT validated against SiFive Intelligence SDG yet;
-# they reserve specific (funct6, funct3) slots in the OP-V space so the
-# constructors are discoverable while the real encodings are confirmed.
-# M2 will replace these with validated bit patterns.
+# Encodings here are NOT validated against SiFive Intelligence SDG yet.
+# They live in the RISC-V custom-1 opcode space (major opcode = 0x2B), so
+# they do not collide with the ratified RVV 1.0 OP-V funct6 allocations
+# (which fully cover funct6 = 0x00..0x3F in the OP-V space after M2).
+# M3+ will replace these with validated bit patterns from SiFive Intelligence
+# SDG once the vendor docs land.
 # ----------------------------------------------------------------------------
 
-# xsfvqmaccdod (Int8 dot-product) — funct6=0x3E reserved slot, OPMVV.
-:sf.vqmaccdod vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x3E & vm=1 & vd & vs2 & vs1 {
+# xsfvqmaccdod (Int8 dot-product) — custom-1 OPMVV slot.
+:sf.vqmaccdod vd, vs2, vs1  is opcode=0x2B & funct3=2 & funct6=0x00 & vm=1 & vd & vs2 & vs1 {
     RvvVendorOp(vs2, vs1);
 }
 
-# xsfvqmaccqoq (Int8 quad-out dot) — funct6=0x3F reserved slot, OPMVV.
-:sf.vqmaccqoq vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x3F & vm=1 & vd & vs2 & vs1 {
+# xsfvqmaccqoq (Int8 quad-out dot) — custom-1 OPMVV slot.
+:sf.vqmaccqoq vd, vs2, vs1  is opcode=0x2B & funct3=2 & funct6=0x01 & vm=1 & vd & vs2 & vs1 {
     RvvVendorOp(vs2, vs1);
 }
 
-# xsfvfwmaccqqq (FP widening matmul) — funct6=0x3D reserved slot, OPFVV.
-:sf.vfwmaccqqq vd, vs2, vs1  is opcode=0x57 & funct3=1 & funct6=0x3D & vm=1 & vd & vs2 & vs1 {
+# xsfvfwmaccqqq (FP widening matmul) — custom-1 OPFVV slot.
+:sf.vfwmaccqqq vd, vs2, vs1  is opcode=0x2B & funct3=1 & funct6=0x00 & vm=1 & vd & vs2 & vs1 {
     RvvVendorOp(vs2, vs1);
 }
