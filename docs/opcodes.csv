@@ -91,3 +91,166 @@ opcode_hex,funct3,funct6,mnemonic,category,operands,description,source
 0x57,2,0x3A,mmul.tile,matrix,"vd,vs2,vs1",Matrix tile matmul (UNVALIDATED placeholder),UNVALIDATED-WG-RVA-Matrix-Track
 0x07,-,-,mtload.tile,matrix,"vd,(rs1)",Matrix tile load (UNVALIDATED placeholder),UNVALIDATED-WG-RVA-Matrix-Track
 0x27,-,-,mtstore.tile,matrix,"vs3,(rs1)",Matrix tile store (UNVALIDATED placeholder),UNVALIDATED-WG-RVA-Matrix-Track
+0x57,0,0x04,vminu.vv,alu,"vd,vs2,vs1[,vm]",Unsigned integer minimum (vector-vector),RVV-1.0-Sec11.8
+0x57,4,0x04,vminu.vx,alu,"vd,vs2,rs1[,vm]",Unsigned integer minimum (vector-scalar),RVV-1.0-Sec11.8
+0x57,0,0x05,vmin.vv,alu,"vd,vs2,vs1[,vm]",Signed integer minimum (vector-vector),RVV-1.0-Sec11.8
+0x57,4,0x05,vmin.vx,alu,"vd,vs2,rs1[,vm]",Signed integer minimum (vector-scalar),RVV-1.0-Sec11.8
+0x57,0,0x06,vmaxu.vv,alu,"vd,vs2,vs1[,vm]",Unsigned integer maximum (vector-vector),RVV-1.0-Sec11.8
+0x57,4,0x06,vmaxu.vx,alu,"vd,vs2,rs1[,vm]",Unsigned integer maximum (vector-scalar),RVV-1.0-Sec11.8
+0x57,0,0x07,vmax.vv,alu,"vd,vs2,vs1[,vm]",Signed integer maximum (vector-vector),RVV-1.0-Sec11.8
+0x57,4,0x07,vmax.vx,alu,"vd,vs2,rs1[,vm]",Signed integer maximum (vector-scalar),RVV-1.0-Sec11.8
+0x57,0,0x09,vand.vv,alu,"vd,vs2,vs1[,vm]",Bitwise AND (vector-vector),RVV-1.0-Sec11.5
+0x57,4,0x09,vand.vx,alu,"vd,vs2,rs1[,vm]",Bitwise AND (vector-scalar),RVV-1.0-Sec11.5
+0x57,3,0x09,vand.vi,alu,"vd,vs2,simm5[,vm]",Bitwise AND (vector-immediate),RVV-1.0-Sec11.5
+0x57,0,0x0A,vor.vv,alu,"vd,vs2,vs1[,vm]",Bitwise OR (vector-vector),RVV-1.0-Sec11.5
+0x57,4,0x0A,vor.vx,alu,"vd,vs2,rs1[,vm]",Bitwise OR (vector-scalar),RVV-1.0-Sec11.5
+0x57,3,0x0A,vor.vi,alu,"vd,vs2,simm5[,vm]",Bitwise OR (vector-immediate),RVV-1.0-Sec11.5
+0x57,0,0x0B,vxor.vv,alu,"vd,vs2,vs1[,vm]",Bitwise XOR (vector-vector),RVV-1.0-Sec11.5
+0x57,4,0x0B,vxor.vx,alu,"vd,vs2,rs1[,vm]",Bitwise XOR (vector-scalar),RVV-1.0-Sec11.5
+0x57,3,0x0B,vxor.vi,alu,"vd,vs2,simm5[,vm]",Bitwise XOR (vector-immediate),RVV-1.0-Sec11.5
+0x57,0,0x25,vsll.vv,alu,"vd,vs2,vs1[,vm]",Logical left shift (vector-vector),RVV-1.0-Sec11.6
+0x57,4,0x25,vsll.vx,alu,"vd,vs2,rs1[,vm]",Logical left shift (vector-scalar),RVV-1.0-Sec11.6
+0x57,3,0x25,vsll.vi,alu,"vd,vs2,uimm5[,vm]",Logical left shift (vector-uimm5),RVV-1.0-Sec11.6
+0x57,0,0x28,vsrl.vv,alu,"vd,vs2,vs1[,vm]",Logical right shift (vector-vector),RVV-1.0-Sec11.6
+0x57,4,0x28,vsrl.vx,alu,"vd,vs2,rs1[,vm]",Logical right shift (vector-scalar),RVV-1.0-Sec11.6
+0x57,3,0x28,vsrl.vi,alu,"vd,vs2,uimm5[,vm]",Logical right shift (vector-uimm5),RVV-1.0-Sec11.6
+0x57,0,0x29,vsra.vv,alu,"vd,vs2,vs1[,vm]",Arithmetic right shift (vector-vector),RVV-1.0-Sec11.6
+0x57,4,0x29,vsra.vx,alu,"vd,vs2,rs1[,vm]",Arithmetic right shift (vector-scalar),RVV-1.0-Sec11.6
+0x57,3,0x29,vsra.vi,alu,"vd,vs2,uimm5[,vm]",Arithmetic right shift (vector-uimm5),RVV-1.0-Sec11.6
+0x57,0,0x2C,vnsrl.wv,alu,"vd,vs2,vs1[,vm]","Narrowing logical right shift (2*SEW>>SEW, vector-vector)",RVV-1.0-Sec11.7
+0x57,4,0x2C,vnsrl.wx,alu,"vd,vs2,rs1[,vm]","Narrowing logical right shift (2*SEW>>SEW, vector-scalar)",RVV-1.0-Sec11.7
+0x57,3,0x2C,vnsrl.wi,alu,"vd,vs2,uimm5[,vm]","Narrowing logical right shift (2*SEW>>SEW, vector-uimm5)",RVV-1.0-Sec11.7
+0x57,0,0x2D,vnsra.wv,alu,"vd,vs2,vs1[,vm]","Narrowing arithmetic right shift (2*SEW>>SEW, vector-vector)",RVV-1.0-Sec11.7
+0x57,4,0x2D,vnsra.wx,alu,"vd,vs2,rs1[,vm]","Narrowing arithmetic right shift (2*SEW>>SEW, vector-scalar)",RVV-1.0-Sec11.7
+0x57,3,0x2D,vnsra.wi,alu,"vd,vs2,uimm5[,vm]","Narrowing arithmetic right shift (2*SEW>>SEW, vector-uimm5)",RVV-1.0-Sec11.7
+0x57,0,0x17,vmerge.vvm,alu,"vd,vs2,vs1,v0",Mask-merged vector-vector move (v0.t),RVV-1.0-Sec11.15
+0x57,4,0x17,vmerge.vxm,alu,"vd,vs2,rs1,v0",Mask-merged vector-scalar move (v0.t),RVV-1.0-Sec11.15
+0x57,3,0x17,vmerge.vim,alu,"vd,vs2,simm5,v0",Mask-merged vector-immediate move (v0.t),RVV-1.0-Sec11.15
+0x57,2,0x20,vdivu.vv,alu,"vd,vs2,vs1[,vm]",Unsigned integer divide (vector-vector),RVV-1.0-Sec11.11
+0x57,6,0x20,vdivu.vx,alu,"vd,vs2,rs1[,vm]",Unsigned integer divide (vector-scalar),RVV-1.0-Sec11.11
+0x57,2,0x21,vdiv.vv,alu,"vd,vs2,vs1[,vm]",Signed integer divide (vector-vector),RVV-1.0-Sec11.11
+0x57,6,0x21,vdiv.vx,alu,"vd,vs2,rs1[,vm]",Signed integer divide (vector-scalar),RVV-1.0-Sec11.11
+0x57,2,0x22,vremu.vv,alu,"vd,vs2,vs1[,vm]",Unsigned integer remainder (vector-vector),RVV-1.0-Sec11.11
+0x57,6,0x22,vremu.vx,alu,"vd,vs2,rs1[,vm]",Unsigned integer remainder (vector-scalar),RVV-1.0-Sec11.11
+0x57,2,0x23,vrem.vv,alu,"vd,vs2,vs1[,vm]",Signed integer remainder (vector-vector),RVV-1.0-Sec11.11
+0x57,6,0x23,vrem.vx,alu,"vd,vs2,rs1[,vm]",Signed integer remainder (vector-scalar),RVV-1.0-Sec11.11
+0x57,2,0x24,vmulhu.vv,alu,"vd,vs2,vs1[,vm]",Unsigned multiply-high (vector-vector),RVV-1.0-Sec11.10
+0x57,6,0x24,vmulhu.vx,alu,"vd,vs2,rs1[,vm]",Unsigned multiply-high (vector-scalar),RVV-1.0-Sec11.10
+0x57,2,0x26,vmulhsu.vv,alu,"vd,vs2,vs1[,vm]",Signed-unsigned multiply-high (vector-vector),RVV-1.0-Sec11.10
+0x57,6,0x26,vmulhsu.vx,alu,"vd,vs2,rs1[,vm]",Signed-unsigned multiply-high (vector-scalar),RVV-1.0-Sec11.10
+0x57,2,0x27,vmulh.vv,alu,"vd,vs2,vs1[,vm]",Signed multiply-high (vector-vector),RVV-1.0-Sec11.10
+0x57,6,0x27,vmulh.vx,alu,"vd,vs2,rs1[,vm]",Signed multiply-high (vector-scalar),RVV-1.0-Sec11.10
+0x57,2,0x29,vmadd.vv,alu,"vd,vs1,vs2[,vm]",Integer multiply-add vd = vd*vs1 + vs2,RVV-1.0-Sec11.13
+0x57,6,0x29,vmadd.vx,alu,"vd,rs1,vs2[,vm]",Integer multiply-add vd = vd*rs1 + vs2,RVV-1.0-Sec11.13
+0x57,2,0x2B,vnmsub.vv,alu,"vd,vs1,vs2[,vm]",Integer negated multiply-sub vd = -(vd*vs1) + vs2,RVV-1.0-Sec11.13
+0x57,6,0x2B,vnmsub.vx,alu,"vd,rs1,vs2[,vm]",Integer negated multiply-sub vd = -(vd*rs1) + vs2,RVV-1.0-Sec11.13
+0x57,2,0x2F,vnmsac.vv,alu,"vd,vs1,vs2[,vm]",Integer negated multiply-accumulate vd = -(vs1*vs2) + vd,RVV-1.0-Sec11.13
+0x57,6,0x2F,vnmsac.vx,alu,"vd,rs1,vs2[,vm]",Integer negated multiply-accumulate vd = -(rs1*vs2) + vd,RVV-1.0-Sec11.13
+0x57,2,0x30,vwaddu.vv,alu,"vd,vs2,vs1[,vm]","Widening unsigned add (2*SEW = SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x30,vwaddu.vx,alu,"vd,vs2,rs1[,vm]","Widening unsigned add (2*SEW = SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x31,vwadd.vv,alu,"vd,vs2,vs1[,vm]","Widening signed add (2*SEW = SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x31,vwadd.vx,alu,"vd,vs2,rs1[,vm]","Widening signed add (2*SEW = SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x32,vwsubu.vv,alu,"vd,vs2,vs1[,vm]","Widening unsigned subtract (2*SEW = SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x32,vwsubu.vx,alu,"vd,vs2,rs1[,vm]","Widening unsigned subtract (2*SEW = SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x33,vwsub.vv,alu,"vd,vs2,vs1[,vm]","Widening unsigned subtract (2*SEW = SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x33,vwsub.vx,alu,"vd,vs2,rs1[,vm]","Widening unsigned subtract (2*SEW = SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x34,vwaddu.wv,alu,"vd,vs2,vs1[,vm]","Widening unsigned add (2*SEW = 2*SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x34,vwaddu.wx,alu,"vd,vs2,rs1[,vm]","Widening unsigned add (2*SEW = 2*SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x35,vwadd.wv,alu,"vd,vs2,vs1[,vm]","Widening signed add (2*SEW = 2*SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x35,vwadd.wx,alu,"vd,vs2,rs1[,vm]","Widening signed add (2*SEW = 2*SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x36,vwsubu.wv,alu,"vd,vs2,vs1[,vm]","Widening unsigned subtract (2*SEW = 2*SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x36,vwsubu.wx,alu,"vd,vs2,rs1[,vm]","Widening unsigned subtract (2*SEW = 2*SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x37,vwsub.wv,alu,"vd,vs2,vs1[,vm]","Widening unsigned subtract (2*SEW = 2*SEW op SEW, vector-vector)",RVV-1.0-Sec11.2
+0x57,6,0x37,vwsub.wx,alu,"vd,vs2,rs1[,vm]","Widening unsigned subtract (2*SEW = 2*SEW op SEW, vector-scalar)",RVV-1.0-Sec11.2
+0x57,2,0x38,vwmulu.vv,alu,"vd,vs2,vs1[,vm]",Unsigned widening multiply (vector-vector),RVV-1.0-Sec11.12
+0x57,6,0x38,vwmulu.vx,alu,"vd,vs2,rs1[,vm]",Unsigned widening multiply (vector-scalar),RVV-1.0-Sec11.12
+0x57,2,0x3A,vwmulsu.vv,alu,"vd,vs2,vs1[,vm]",Signed-unsigned widening multiply (vector-vector),RVV-1.0-Sec11.12
+0x57,6,0x3A,vwmulsu.vx,alu,"vd,vs2,rs1[,vm]",Signed-unsigned widening multiply (vector-scalar),RVV-1.0-Sec11.12
+0x57,2,0x3B,vwmul.vv,alu,"vd,vs2,vs1[,vm]",Signed widening multiply (vector-vector),RVV-1.0-Sec11.12
+0x57,6,0x3B,vwmul.vx,alu,"vd,vs2,rs1[,vm]",Signed widening multiply (vector-scalar),RVV-1.0-Sec11.12
+0x57,2,0x3C,vwmaccu.vv,alu,"vd,vs1,vs2[,vm]",Unsigned widening multiply-accumulate vd += vs1*vs2,RVV-1.0-Sec11.14
+0x57,6,0x3C,vwmaccu.vx,alu,"vd,rs1,vs2[,vm]",Unsigned widening multiply-accumulate vd += rs1*vs2,RVV-1.0-Sec11.14
+0x57,2,0x3D,vwmacc.vv,alu,"vd,vs1,vs2[,vm]",Signed widening multiply-accumulate vd += vs1*vs2,RVV-1.0-Sec11.14
+0x57,6,0x3D,vwmacc.vx,alu,"vd,rs1,vs2[,vm]",Signed widening multiply-accumulate vd += rs1*vs2,RVV-1.0-Sec11.14
+0x57,6,0x3E,vwmaccus.vx,alu,"vd,rs1,vs2[,vm]",Unsigned-signed widening multiply-accumulate (.vx only),RVV-1.0-Sec11.14
+0x57,2,0x3F,vwmaccsu.vv,alu,"vd,vs1,vs2[,vm]",Signed-unsigned widening multiply-accumulate vd += vs1*vs2,RVV-1.0-Sec11.14
+0x57,6,0x3F,vwmaccsu.vx,alu,"vd,rs1,vs2[,vm]",Signed-unsigned widening multiply-accumulate vd += rs1*vs2,RVV-1.0-Sec11.14
+0x57,2,0x12,vzext.vf8,alu,"vd,vs2[,vm]",Zero-extend 1/8 SEW -> SEW (factor 8),RVV-1.0-Sec11.3
+0x57,2,0x12,vsext.vf8,alu,"vd,vs2[,vm]",Sign-extend 1/8 SEW -> SEW (factor 8),RVV-1.0-Sec11.3
+0x57,2,0x12,vzext.vf4,alu,"vd,vs2[,vm]",Zero-extend 1/4 SEW -> SEW (factor 4),RVV-1.0-Sec11.3
+0x57,2,0x12,vsext.vf4,alu,"vd,vs2[,vm]",Sign-extend 1/4 SEW -> SEW (factor 4),RVV-1.0-Sec11.3
+0x57,2,0x12,vzext.vf2,alu,"vd,vs2[,vm]",Zero-extend 1/2 SEW -> SEW (factor 2),RVV-1.0-Sec11.3
+0x57,2,0x12,vsext.vf2,alu,"vd,vs2[,vm]",Sign-extend 1/2 SEW -> SEW (factor 2),RVV-1.0-Sec11.3
+0x57,2,0x10,vmv.x.s,alu,"rd,vs2",Extract element 0 of vs2 to GPR rd,RVV-1.0-Sec16.1
+0x57,6,0x10,vmv.s.x,alu,"vd,rs1",Write rs1 into element 0 of vd (rest unchanged),RVV-1.0-Sec16.1
+0x57,5,0x27,vfrsub.vf,float,"vd,vs2,rs1[,vm]",FP reverse subtract (rs1 - vs2),RVV-1.0-Sec13.2
+0x57,5,0x21,vfrdiv.vf,float,"vd,vs2,rs1[,vm]",FP reverse divide (rs1 / vs2),RVV-1.0-Sec13.4
+0x57,1,0x04,vfmin.vv,float,"vd,vs2,vs1[,vm]",FP minimum (vector-vector),RVV-1.0-Sec13.6
+0x57,5,0x04,vfmin.vf,float,"vd,vs2,rs1[,vm]",FP minimum (vector-scalar),RVV-1.0-Sec13.6
+0x57,1,0x06,vfmax.vv,float,"vd,vs2,vs1[,vm]",FP maximum (vector-vector),RVV-1.0-Sec13.6
+0x57,5,0x06,vfmax.vf,float,"vd,vs2,rs1[,vm]",FP maximum (vector-scalar),RVV-1.0-Sec13.6
+0x57,1,0x08,vfsgnj.vv,float,"vd,vs2,vs1[,vm]",FP sign-inject (copy sign) (vector-vector),RVV-1.0-Sec13.5
+0x57,5,0x08,vfsgnj.vf,float,"vd,vs2,rs1[,vm]",FP sign-inject (copy sign) (vector-scalar),RVV-1.0-Sec13.5
+0x57,1,0x09,vfsgnjn.vv,float,"vd,vs2,vs1[,vm]",FP sign-inject negate (vector-vector),RVV-1.0-Sec13.5
+0x57,5,0x09,vfsgnjn.vf,float,"vd,vs2,rs1[,vm]",FP sign-inject negate (vector-scalar),RVV-1.0-Sec13.5
+0x57,1,0x0A,vfsgnjx.vv,float,"vd,vs2,vs1[,vm]",FP sign-inject XOR (vector-vector),RVV-1.0-Sec13.5
+0x57,5,0x0A,vfsgnjx.vf,float,"vd,vs2,rs1[,vm]",FP sign-inject XOR (vector-scalar),RVV-1.0-Sec13.5
+0x57,1,0x29,vfnmadd.vv,float,"vd,vs1,vs2[,vm]",FP fused negated multiply-add vd = -(vd*X) - vs2,RVV-1.0-Sec13.7
+0x57,5,0x29,vfnmadd.vf,float,"vd,rs1,vs2[,vm]",FP fused negated multiply-add vd = -(vd*X) - vs2,RVV-1.0-Sec13.7
+0x57,1,0x2A,vfmsub.vv,float,"vd,vs1,vs2[,vm]",FP fused multiply-sub vd = vd*X - vs2,RVV-1.0-Sec13.7
+0x57,5,0x2A,vfmsub.vf,float,"vd,rs1,vs2[,vm]",FP fused multiply-sub vd = vd*X - vs2,RVV-1.0-Sec13.7
+0x57,1,0x2B,vfnmsub.vv,float,"vd,vs1,vs2[,vm]",FP fused negated multiply-sub vd = -(vd*X) + vs2,RVV-1.0-Sec13.7
+0x57,5,0x2B,vfnmsub.vf,float,"vd,rs1,vs2[,vm]",FP fused negated multiply-sub vd = -(vd*X) + vs2,RVV-1.0-Sec13.7
+0x57,1,0x2D,vfnmacc.vv,float,"vd,vs1,vs2[,vm]",FP fused negated multiply-accumulate vd = -(X*vs2) - vd,RVV-1.0-Sec13.7
+0x57,5,0x2D,vfnmacc.vf,float,"vd,rs1,vs2[,vm]",FP fused negated multiply-accumulate vd = -(X*vs2) - vd,RVV-1.0-Sec13.7
+0x57,1,0x2E,vfmsac.vv,float,"vd,vs1,vs2[,vm]",FP fused multiply-accumulate-sub vd = vs1*vs2 - vd,RVV-1.0-Sec13.7
+0x57,5,0x2E,vfmsac.vf,float,"vd,rs1,vs2[,vm]",FP fused multiply-accumulate-sub vd = rs1*vs2 - vd,RVV-1.0-Sec13.7
+0x57,1,0x2F,vfnmsac.vv,float,"vd,vs1,vs2[,vm]",FP fused negated multiply-accumulate-sub vd = -(X*vs2) + vd,RVV-1.0-Sec13.7
+0x57,5,0x2F,vfnmsac.vf,float,"vd,rs1,vs2[,vm]",FP fused negated multiply-accumulate-sub vd = -(X*vs2) + vd,RVV-1.0-Sec13.7
+0x57,1,0x3C,vfwmacc.vv,float,"vd,vs1,vs2[,vm]",FP widening fused multiply-accumulate vd += vs1*vs2,RVV-1.0-Sec13.8
+0x57,5,0x3C,vfwmacc.vf,float,"vd,rs1,vs2[,vm]",FP widening fused multiply-accumulate vd += rs1*vs2,RVV-1.0-Sec13.8
+0x57,1,0x3D,vfwnmacc.vv,float,"vd,vs1,vs2[,vm]",FP widening fused negated multiply-accumulate vd = -(X*vs2) - vd,RVV-1.0-Sec13.8
+0x57,5,0x3D,vfwnmacc.vf,float,"vd,rs1,vs2[,vm]",FP widening fused negated multiply-accumulate vd = -(X*vs2) - vd,RVV-1.0-Sec13.8
+0x57,1,0x3E,vfwmsac.vv,float,"vd,vs1,vs2[,vm]",FP widening fused multiply-accumulate-sub vd = vs1*vs2 - vd,RVV-1.0-Sec13.8
+0x57,5,0x3E,vfwmsac.vf,float,"vd,rs1,vs2[,vm]",FP widening fused multiply-accumulate-sub vd = rs1*vs2 - vd,RVV-1.0-Sec13.8
+0x57,1,0x3F,vfwnmsac.vv,float,"vd,vs1,vs2[,vm]",FP widening fused negated multiply-accumulate-sub vd = -(X*vs2) + vd,RVV-1.0-Sec13.8
+0x57,5,0x3F,vfwnmsac.vf,float,"vd,rs1,vs2[,vm]",FP widening fused negated multiply-accumulate-sub vd = -(X*vs2) + vd,RVV-1.0-Sec13.8
+0x57,1,0x30,vfwadd.vv,float,"vd,vs2,vs1[,vm]","FP widening add (2*SEW = SEW + SEW, vector-vector)",RVV-1.0-Sec13.3
+0x57,5,0x30,vfwadd.vf,float,"vd,vs2,rs1[,vm]","FP widening add (2*SEW = SEW + SEW, vector-scalar)",RVV-1.0-Sec13.3
+0x57,1,0x32,vfwsub.vv,float,"vd,vs2,vs1[,vm]","FP widening subtract (2*SEW = SEW - SEW, vector-vector)",RVV-1.0-Sec13.3
+0x57,5,0x32,vfwsub.vf,float,"vd,vs2,rs1[,vm]","FP widening subtract (2*SEW = SEW - SEW, vector-scalar)",RVV-1.0-Sec13.3
+0x57,1,0x34,vfwadd.wv,float,"vd,vs2,vs1[,vm]","FP widening add (2*SEW = 2*SEW + SEW, vector-vector)",RVV-1.0-Sec13.3
+0x57,5,0x34,vfwadd.wf,float,"vd,vs2,rs1[,vm]","FP widening add (2*SEW = 2*SEW + SEW, vector-scalar)",RVV-1.0-Sec13.3
+0x57,1,0x36,vfwsub.wv,float,"vd,vs2,vs1[,vm]","FP widening subtract (2*SEW = 2*SEW - SEW, vector-vector)",RVV-1.0-Sec13.3
+0x57,5,0x36,vfwsub.wf,float,"vd,vs2,rs1[,vm]","FP widening subtract (2*SEW = 2*SEW - SEW, vector-scalar)",RVV-1.0-Sec13.3
+0x57,1,0x38,vfwmul.vv,float,"vd,vs2,vs1[,vm]","FP widening multiply (2*SEW = SEW * SEW, vector-vector)",RVV-1.0-Sec13.4
+0x57,5,0x38,vfwmul.vf,float,"vd,vs2,rs1[,vm]","FP widening multiply (2*SEW = SEW * SEW, vector-scalar)",RVV-1.0-Sec13.4
+0x57,1,0x12,vfcvt.xu.f.v,float,"vd,vs2[,vm]",Convert FP to unsigned integer (vs1sel=0),RVV-1.0-Sec13.13
+0x57,1,0x12,vfcvt.x.f.v,float,"vd,vs2[,vm]",Convert FP to signed integer (vs1sel=1),RVV-1.0-Sec13.13
+0x57,1,0x12,vfcvt.f.xu.v,float,"vd,vs2[,vm]",Convert unsigned integer to FP (vs1sel=2),RVV-1.0-Sec13.13
+0x57,1,0x12,vfcvt.f.x.v,float,"vd,vs2[,vm]",Convert signed integer to FP (vs1sel=3),RVV-1.0-Sec13.13
+0x57,1,0x12,vfcvt.rtz.xu.f.v,float,"vd,vs2[,vm]",Convert FP to unsigned integer (round-to-zero) (vs1sel=6),RVV-1.0-Sec13.13
+0x57,1,0x12,vfcvt.rtz.x.f.v,float,"vd,vs2[,vm]",Convert FP to signed integer (round-to-zero) (vs1sel=7),RVV-1.0-Sec13.13
+0x57,1,0x12,vfwcvt.xu.f.v,float,"vd,vs2[,vm]",Widening convert FP to unsigned integer (vs1sel=8),RVV-1.0-Sec13.13
+0x57,1,0x12,vfwcvt.x.f.v,float,"vd,vs2[,vm]",Widening convert FP to signed integer (vs1sel=9),RVV-1.0-Sec13.13
+0x57,1,0x12,vfwcvt.f.xu.v,float,"vd,vs2[,vm]",Widening convert unsigned integer to FP (vs1sel=10),RVV-1.0-Sec13.13
+0x57,1,0x12,vfwcvt.f.x.v,float,"vd,vs2[,vm]",Widening convert signed integer to FP (vs1sel=11),RVV-1.0-Sec13.13
+0x57,1,0x12,vfwcvt.f.f.v,float,"vd,vs2[,vm]",Widening FP-to-FP convert (vs1sel=12),RVV-1.0-Sec13.13
+0x57,1,0x12,vfwcvt.rtz.xu.f.v,float,"vd,vs2[,vm]",Widening convert FP to unsigned integer (round-to-zero) (vs1sel=14),RVV-1.0-Sec13.13
+0x57,1,0x12,vfwcvt.rtz.x.f.v,float,"vd,vs2[,vm]",Widening convert FP to signed integer (round-to-zero) (vs1sel=15),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.xu.f.w,float,"vd,vs2[,vm]",Narrowing convert FP to unsigned integer (vs1sel=16),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.x.f.w,float,"vd,vs2[,vm]",Narrowing convert FP to signed integer (vs1sel=17),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.f.xu.w,float,"vd,vs2[,vm]",Narrowing convert unsigned integer to FP (vs1sel=18),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.f.x.w,float,"vd,vs2[,vm]",Narrowing convert signed integer to FP (vs1sel=19),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.f.f.w,float,"vd,vs2[,vm]",Narrowing FP-to-FP convert (vs1sel=20),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.rod.f.f.w,float,"vd,vs2[,vm]",Narrowing FP-to-FP convert (round-to-odd) (vs1sel=21),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.rtz.xu.f.w,float,"vd,vs2[,vm]",Narrowing convert FP to unsigned integer (round-to-zero) (vs1sel=22),RVV-1.0-Sec13.13
+0x57,1,0x12,vfncvt.rtz.x.f.w,float,"vd,vs2[,vm]",Narrowing convert FP to signed integer (round-to-zero) (vs1sel=23),RVV-1.0-Sec13.13
+0x57,1,0x13,vfsqrt.v,float,"vd,vs2[,vm]",FP square root (vs1sel=0),RVV-1.0-Sec13.10
+0x57,1,0x13,vfrsqrt7.v,float,"vd,vs2[,vm]",FP reciprocal square-root estimate (vs1sel=4),RVV-1.0-Sec13.11
+0x57,1,0x13,vfrec7.v,float,"vd,vs2[,vm]",FP reciprocal estimate (vs1sel=5),RVV-1.0-Sec13.12
+0x57,1,0x13,vfclass.v,float,"vd,vs2[,vm]",FP classify (vs1sel=16),RVV-1.0-Sec13.14
+0x57,5,0x17,vfmerge.vfm,float,"vd,vs2,rs1,v0",Mask-merged FP vector-scalar move (v0.t),RVV-1.0-Sec13.15
+0x57,5,0x17,vfmv.v.f,float,"vd,rs1",Splat FP scalar rs1 across vd,RVV-1.0-Sec13.15
+0x57,1,0x10,vfmv.f.s,float,"rd,vs2",Extract element 0 of vs2 to FP register rd,RVV-1.0-Sec16.2
+0x57,5,0x10,vfmv.s.f,float,"vd,rs1",Write FP rs1 into element 0 of vd (rest unchanged),RVV-1.0-Sec16.2
