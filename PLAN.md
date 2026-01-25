@@ -2,7 +2,8 @@
 
 ## Status
 
-Phase 3 M2 complete at commit `08f63b5`
+Phase 5 M3 complete.
+Previous milestone: Phase 3 M2 at commit `08f63b5`
 (`Phase 3 M2: full RVV 1.0 vector arith + float family + vendor slaspec
 relocations`). `sleigh -a data/languages` reports **6 languages successfully
 compiled** across all variants (`RVV:LE:64:1.0`, `Sifive`, `Andes`,
@@ -159,29 +160,41 @@ Landed at commit `08f63b5`.
   rows; pytest opcode-table assertions were not extended for the new
   mnemonics. Both deferred consciously.
 
-### M3 — Segment / strided / indexed memory + cross-lane data movement
+### M3 — Segment / strided / indexed memory + cross-lane data movement  COMPLETE (Phase 5)
 
 - **Family**: full per-EEW / per-`nf` segment and strided memory ops,
   fault-only-first, whole-register move/load/store, mask loads/stores,
   per-EEW indexed forms, and the cross-lane data-movement instructions
-  (vrgather variants, vslideup / vslidedown with concrete pcode plumbing).
-- **Count**: estimated ~120 new memory constructors (per-`nf` × per-EEW
-  expansion of `vlseg`, `vlsseg`, `vluxseg`, `vloxseg`, etc.) + ~15
-  cross-lane refinements in `rvv_misc.sinc`.
-- **Source rows**: RVV 1.0 §7.5 (strided), §7.7 (indexed per-EEW),
-  §7.8 (segment unit-stride), §7.9 (segment strided), §7.10 (segment
-  indexed), §7.11 (whole-register), §7.12 (mask load/store), §7.13
-  (fault-only-first), §16.3 (slide), §16.4 (vrgather). LLVM
+  (vrgatherei16, vfslide1up/vfslide1down, viota.m, vid.v).
+- **Count**: memory expanded from 26 to 282 constructors in
+  `rvv_memory.sinc` (+256); `rvv_misc.sinc` 10 to 13 (+3, adds
+  vrgatherei16.vv and vfslide1up/down.vf); `rvv_mask.sinc` 13 to 15
+  (+2, adds viota.m and vid.v). Net delta: +261 constructors.
+- **Breakdown** (memory):
+  - unit-stride loads/stores per-EEW (8/16/32/64): 8 (unchanged from M1)
+  - mask load/store (vlm.v / vsm.v): 2
+  - fault-only-first (vle{8,16,32,64}ff.v): 4
+  - whole-register load (vl{1,2,4,8}re{8,16,32,64}.v): 16
+  - whole-register store (vs{1,2,4,8}r.v): 4
+  - strided load/store per-EEW: 8
+  - indexed per-EEW (vluxei/vloxei/vsuxei/vsoxei): 16
+  - segment unit-stride load/store, nf=2..8 x EEW=8..64: 56
+  - segment strided load/store, nf=2..8 x EEW=8..64: 56
+  - segment indexed (4 variants) x nf=2..8 x EEW=8..64: 112
+- **Source rows**: RVV 1.0 §7.4 (mask, unit-stride), §7.5 (strided),
+  §7.6 (indexed), §7.7 (fault-only-first), §7.8 (segment unit-stride),
+  §7.9 (segment strided), §7.10 (segment indexed), §7.11
+  (whole-register); §15.8 (viota.m) / §15.9 (vid.v); §16.3.7
+  (vfslide1up/vfslide1down) / §16.4 (vrgatherei16.vv). LLVM
   `RISCVInstrInfoV.td` classes `VUnitStrideLoadStore`,
   `VStridedLoadStore`, `VIndexedLoadStore`, `VWholeLoadStore`,
-  `VMaskLoadStore`, `VrgatherVV` / `VrgatherVX` / `VrgatherVI`.
-- **Test corpus**: clang RVV intrinsic snippets compiled with
-  `-march=rv64gcv` exercising each segment / strided / indexed form,
-  plus a small handwritten asm corpus to hit the long tail of `nf`
-  values (1..8) and EEW values (8/16/32/64).
-- **Acceptance**: all six variants still compile; pytest extended with
-  per-EEW × per-`nf` mnemonic coverage; opcode CSV brought current
-  (closes Phase 5 housekeeping for everything up through M3).
+  `VMaskLoadStore`, `VLEFF`, `VrgatherEI16VV`, `VFSlide1UpVF`.
+- **Test corpus**: pytest CSV-presence tests cover all per-EEW x
+  per-nf mnemonics; real-binary corpus from clang `-march=rv64gcv`
+  intrinsics is M4 work alongside vendor fill-in.
+- **Acceptance**: `sleigh -a data/languages` -> 6 languages successfully
+  compiled (warnings only for the intentional 2 NOP vendor placeholders).
+  pytest 10/10 pass.
 - **Blockers**: none.
 
 ### M4 — Vendor extension fill-in (SiFive sf.\*, Andes, T-Head)

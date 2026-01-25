@@ -60,6 +60,51 @@ def test_unknown_word_not_decoded(opcodes_csv):
     assert not decode_coverage.is_decoded(word, fingerprints, by_opcode_only)
 
 
+def test_m3_segment_strided_indexed_csv_present(opcodes_csv):
+    """M3 expanded the memory family per-EEW x per-nf; sanity-check rows."""
+    with open(opcodes_csv, newline="") as f:
+        names = {r["mnemonic"] for r in csv.DictReader(f)}
+    # Strided
+    assert {"vlse8.v", "vlse16.v", "vlse32.v", "vlse64.v"}.issubset(names)
+    assert {"vsse8.v", "vsse16.v", "vsse32.v", "vsse64.v"}.issubset(names)
+    # Indexed per-EEW
+    for eew in (8, 16, 32, 64):
+        for mnem in (f"vluxei{eew}.v", f"vloxei{eew}.v",
+                     f"vsuxei{eew}.v", f"vsoxei{eew}.v"):
+            assert mnem in names, f"missing {mnem}"
+    # Per-nf x per-EEW segment unit-stride
+    for nf in range(2, 9):
+        for eew in (8, 16, 32, 64):
+            assert f"vlseg{nf}e{eew}.v" in names
+            assert f"vsseg{nf}e{eew}.v" in names
+            assert f"vlsseg{nf}e{eew}.v" in names
+            assert f"vssseg{nf}e{eew}.v" in names
+            assert f"vluxseg{nf}ei{eew}.v" in names
+            assert f"vloxseg{nf}ei{eew}.v" in names
+            assert f"vsuxseg{nf}ei{eew}.v" in names
+            assert f"vsoxseg{nf}ei{eew}.v" in names
+    # Whole-register + mask + fault-only-first
+    for n in (1, 2, 4, 8):
+        for eew in (8, 16, 32, 64):
+            assert f"vl{n}re{eew}.v" in names
+        assert f"vs{n}r.v" in names
+    assert {"vlm.v", "vsm.v"}.issubset(names)
+    assert {"vle8ff.v", "vle16ff.v", "vle32ff.v", "vle64ff.v"}.issubset(names)
+    # Cross-lane additions
+    assert {"vrgatherei16.vv", "vfslide1up.vf", "vfslide1down.vf"}.issubset(names)
+    # Mask compute
+    assert {"viota.m", "vid.v"}.issubset(names)
+
+
+def test_m3_strided_load_decodes(opcodes_csv):
+    """vlse32.v: opcode=0x07, width=funct3=6 -> wildcard-funct6 path matches."""
+    fingerprints, by_opcode_only = decode_coverage.load_opcode_table(str(opcodes_csv))
+    # mop=2 sits at bits [26:27]; vm=1 at [25]; rs2=12 at [20:24];
+    # rs1=10 at [15:19]; width=6 at [12:14]; vd=8 at [7:11]
+    word = (1 << 27) | (1 << 25) | (12 << 20) | (10 << 15) | (6 << 12) | (8 << 7) | 0x07
+    assert decode_coverage.is_decoded(word, fingerprints, by_opcode_only)
+
+
 def test_raw_corpus_analysis(tmp_path, opcodes_csv):
     """Smoke-test analyze_file() on a synthetic raw blob of vadd.vv words."""
     fingerprints, by_opcode_only = decode_coverage.load_opcode_table(str(opcodes_csv))

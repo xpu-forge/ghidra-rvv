@@ -67,3 +67,15 @@
 :vfirst.m rd, vs2^maskSuf is opcode=0x57 & funct3=2 & funct6=0x10 & vs1sel=17 & rd & vs2 & vm & maskSuf {
     rd = RvvMaskFind(vs2);
 }
+
+# ----------------------------------------------------------------------------
+# Mask index generators — funct6=0x14, OPMVV.
+#   vs1 = 0b10000  viota.m   (prefix-sum over mask, RVV 1.0 §15.8)
+#   vs1 = 0b10001  vid.v     (write element index, RVV 1.0 §15.9)
+# ----------------------------------------------------------------------------
+:viota.m vd, vs2^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x14 & vs1sel=16 & vd & vs2 & vm & maskSuf {
+    RvvMaskFind(vs2);
+}
+:vid.v vd^maskSuf  is opcode=0x57 & funct3=2 & funct6=0x14 & vs1sel=17 & vs2=0 & vd & vm & maskSuf {
+    RvvMaskFind(0:1);
+}

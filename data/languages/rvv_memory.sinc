@@ -2,35 +2,49 @@
 # RVV 1.0 — Vector Loads and Stores.
 #
 # Spec: RVV 1.0 §7 "Vector Loads and Stores".
+#   §7.4  Unit-stride
+#   §7.5  Strided
+#   §7.6  Indexed
+#   §7.7  Unit-stride fault-only-first
+#   §7.8  Unit-stride segment
+#   §7.9  Strided segment
+#   §7.10 Indexed segment
+#   §7.11 Whole register
+#   §7.4  Mask load/store (vlm.v / vsm.v, lumop/sumop=0x0B)
+#
 # Canonical LLVM encodings: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
-#   - VL{1,2,4,8}RE{8,16,32,64} / VS{1,2,4,8}R   — whole-register
 #   - VLE{8,16,32,64}_V / VSE{8,16,32,64}_V       — unit-stride
-#   - VLSEG{2..8}E{8,16,32,64}_V / VSSEG{...}_V   — segment
-#   - VLUXEI{8,16,32,64}_V / VLOXEI...            — indexed
+#   - VLSE{8,16,32,64}_V / VSSE{8,16,32,64}_V     — strided
+#   - VLUXEI{8,16,32,64}_V / VLOXEI{8,16,32,64}_V — indexed
+#   - VSUXEI{8,16,32,64}_V / VSOXEI{8,16,32,64}_V — indexed stores
+#   - VLSEG{2..8}E{8,16,32,64}_V                  — segment unit-stride load
+#   - VSSEG{2..8}E{8,16,32,64}_V                  — segment unit-stride store
+#   - VLSSEG{2..8}E{8,16,32,64}_V                 — segment strided load
+#   - VSSSEG{2..8}E{8,16,32,64}_V                 — segment strided store
+#   - VLUXSEG{2..8}EI{8,16,32,64}_V / VLOXSEG...  — segment indexed loads
+#   - VSUXSEG{2..8}EI{8,16,32,64}_V / VSOXSEG...  — segment indexed stores
+#   - VL{1,2,4,8}RE{8,16,32,64}_V / VS{1,2,4,8}R  — whole register
+#   - VLM_V / VSM_V                                — mask load/store
+#   - VLE{8,16,32,64}FF_V                          — fault-only-first
 #
 # Layout:
 #   opcode = 0x07  (LOAD-FP)   for loads
 #   opcode = 0x27  (STORE-FP)  for stores
-#   funct3 = width  (0=8b, 5=16b, 6=32b, 7=64b — yes, 1/2/3/4 are reserved)
+#   funct3 = width  (0=8b, 5=16b, 6=32b, 7=64b — RVV 1.0 §7.3)
 #   mop    = 00  unit-stride
 #            01  indexed-unordered (vluxei / vsuxei)
 #            10  strided (vlse / vsse)
 #            11  indexed-ordered  (vloxei / vsoxei)
-#   nf+1   = number of segment fields
+#   nf+1   = number of segment fields (nf encoding: nf=0 -> 1 field, nf=7 -> 8)
 #   lumop/sumop selects the unit-stride variant:
 #     0x00 = standard unit-stride
 #     0x08 = whole-register (VLxRE / VSxR)
 #     0x0B = mask load/store (vlm.v / vsm.v)
 #     0x10 = fault-only-first (vle{eew}ff.v)
-#
-# M1 covers the canonical EEW-specific unit-stride forms (vle{8,16,32,64}.v,
-# vse{8,16,32,64}.v). Indexed and segment forms remain present in coarse
-# form (vluxei.v / vloxei.v / vlseg.v / vsseg.v) and will be refined per
-# EEW in M2.
 # ============================================================================
 
 # ----------------------------------------------------------------------------
-# Unit-stride loads (mop=00, lumop=0).
+# Unit-stride loads (mop=00, lumop=0, nf=0).
 # width = 0 -> 8-bit, 5 -> 16-bit, 6 -> 32-bit, 7 -> 64-bit
 # ----------------------------------------------------------------------------
 :vle8.v vd, "("^rs1^")"^maskSuf
@@ -58,7 +72,7 @@
 }
 
 # ----------------------------------------------------------------------------
-# Unit-stride stores (mop=00, sumop=0).
+# Unit-stride stores (mop=00, sumop=0, nf=0).
 # ----------------------------------------------------------------------------
 :vse8.v vd, "("^rs1^")"^maskSuf
     is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
@@ -85,110 +99,531 @@
 }
 
 # ----------------------------------------------------------------------------
-# Indexed-unordered loads/stores (mop=01).
-# vd is the dest, rs1 is the base, vs2 is the index vector.
+# Mask load/store — vlm.v / vsm.v (lumop/sumop=0x0B, width=0, nf=0).
+# RVV 1.0 §7.4 "Vector Unit-Stride Instructions / Mask".
 # ----------------------------------------------------------------------------
-:vluxei.v vd, "("^rs1^")", vs2^maskSuf
-    is opcode=0x07 & mop=1 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+:vlm.v vd, "("^rs1^")"
+    is opcode=0x07 & mop=0 & lumop=0x0B & width=0 & nf=0 & mew=0 & vm=1 & vd & rs1
 {
     RvvLoad(rs1);
 }
-
-:vsuxei.v vd, "("^rs1^")", vs2^maskSuf
-    is opcode=0x27 & mop=1 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+:vsm.v vd, "("^rs1^")"
+    is opcode=0x27 & mop=0 & sumop=0x0B & width=0 & nf=0 & mew=0 & vm=1 & vd & rs1
 {
     RvvStore(rs1, vd);
 }
 
 # ----------------------------------------------------------------------------
-# Indexed-ordered loads/stores (mop=11).
+# Fault-only-first loads — vle{8,16,32,64}ff.v (lumop=0x10).
+# RVV 1.0 §7.7 "Unit-stride Fault-Only-First Loads".
+# Updates vl on element-wise fault rather than trapping past first element.
 # ----------------------------------------------------------------------------
-:vloxei.v vd, "("^rs1^")", vs2^maskSuf
-    is opcode=0x07 & mop=3 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+:vle8ff.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0x10 & width=0 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+:vle16ff.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0x10 & width=5 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+:vle32ff.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0x10 & width=6 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+:vle64ff.v vd, "("^rs1^")"^maskSuf
+    is opcode=0x07 & mop=0 & lumop=0x10 & width=7 & nf=0 & mew=0 & vd & rs1 & vm & maskSuf
 {
     RvvLoad(rs1);
 }
 
-:vsoxei.v vd, "("^rs1^")", vs2^maskSuf
-    is opcode=0x27 & mop=3 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+# ----------------------------------------------------------------------------
+# Whole-register loads — vl{1,2,4,8}re{8,16,32,64}.v (mop=0, lumop=0x08).
+# nf encoding: 0->1, 1->2, 3->4, 7->8 reg-group.
+# RVV 1.0 §7.11 "Whole Vector Register Move/Load/Store".
+# ----------------------------------------------------------------------------
+:vl1re8.v vd, "("^rs1^")"   is opcode=0x07 & mop=0 & lumop=0x08 & width=0 & nf=0 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl1re16.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=5 & nf=0 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl1re32.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=6 & nf=0 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl1re64.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=7 & nf=0 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+
+:vl2re8.v vd, "("^rs1^")"   is opcode=0x07 & mop=0 & lumop=0x08 & width=0 & nf=1 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl2re16.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=5 & nf=1 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl2re32.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=6 & nf=1 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl2re64.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=7 & nf=1 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+
+:vl4re8.v vd, "("^rs1^")"   is opcode=0x07 & mop=0 & lumop=0x08 & width=0 & nf=3 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl4re16.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=5 & nf=3 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl4re32.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=6 & nf=3 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl4re64.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=7 & nf=3 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+
+:vl8re8.v vd, "("^rs1^")"   is opcode=0x07 & mop=0 & lumop=0x08 & width=0 & nf=7 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl8re16.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=5 & nf=7 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl8re32.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=6 & nf=7 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+:vl8re64.v vd, "("^rs1^")"  is opcode=0x07 & mop=0 & lumop=0x08 & width=7 & nf=7 & mew=0 & vm=1 & vd & rs1 { RvvLoad(rs1); }
+
+# Whole-register stores — vs{1,2,4,8}r.v (sumop=0x08, width=0, mew=0).
+# Stores always use width=0 regardless of element width.
+:vs1r.v vd, "("^rs1^")"  is opcode=0x27 & mop=0 & sumop=0x08 & width=0 & nf=0 & mew=0 & vm=1 & vd & rs1 { RvvStore(rs1, vd); }
+:vs2r.v vd, "("^rs1^")"  is opcode=0x27 & mop=0 & sumop=0x08 & width=0 & nf=1 & mew=0 & vm=1 & vd & rs1 { RvvStore(rs1, vd); }
+:vs4r.v vd, "("^rs1^")"  is opcode=0x27 & mop=0 & sumop=0x08 & width=0 & nf=3 & mew=0 & vm=1 & vd & rs1 { RvvStore(rs1, vd); }
+:vs8r.v vd, "("^rs1^")"  is opcode=0x27 & mop=0 & sumop=0x08 & width=0 & nf=7 & mew=0 & vm=1 & vd & rs1 { RvvStore(rs1, vd); }
+
+# ----------------------------------------------------------------------------
+# Strided loads — vlse{8,16,32,64}.v (mop=10, nf=0).
+# RVV 1.0 §7.5 "Vector Strided Instructions".
+# ----------------------------------------------------------------------------
+:vlse8.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x07 & mop=2 & width=0 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+:vlse16.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x07 & mop=2 & width=5 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+:vlse32.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x07 & mop=2 & width=6 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+:vlse64.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x07 & mop=2 & width=7 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+# Strided stores — vsse{8,16,32,64}.v (mop=10, nf=0).
+:vsse8.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x27 & mop=2 & width=0 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+:vsse16.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x27 & mop=2 & width=5 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+:vsse32.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x27 & mop=2 & width=6 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+:vsse64.v vd, "("^rs1^")", rs2^maskSuf
+    is opcode=0x27 & mop=2 & width=7 & nf=0 & mew=0 & vd & rs1 & rs2 & vm & maskSuf
 {
     RvvStore(rs1, vd);
 }
 
 # ----------------------------------------------------------------------------
-# Segment loads/stores (mop=00, nf > 0 → nf+1 fields per element group).
-# RVV 1.0 §7.8 "Vector Load/Store Segment Instructions".
+# Indexed-unordered loads/stores — vluxei{eew}.v / vsuxei{eew}.v (mop=01, nf=0).
+# RVV 1.0 §7.6 "Vector Indexed Instructions".
+# width here is the *index* EEW, not the data EEW (data EEW comes from vtype SEW).
 # ----------------------------------------------------------------------------
-# Segment load: emitted as a generic "vlseg.v" form for any nf > 0.
-# Per-nf decoding (vlseg2e8.v, vlseg3e16.v, ...) is M2 work.
-:vlseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=1 & vd & rs1 & vm & maskSuf
+:vluxei8.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=1 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegLoad(rs1, 1:1);
+    RvvLoad(rs1);
 }
-:vlseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=2 & vd & rs1 & vm & maskSuf
+:vluxei16.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=1 & width=5 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegLoad(rs1, 2:1);
+    RvvLoad(rs1);
 }
-:vlseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=3 & vd & rs1 & vm & maskSuf
+:vluxei32.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=1 & width=6 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegLoad(rs1, 3:1);
+    RvvLoad(rs1);
 }
-:vlseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=4 & vd & rs1 & vm & maskSuf
+:vluxei64.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=1 & width=7 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegLoad(rs1, 4:1);
-}
-:vlseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=5 & vd & rs1 & vm & maskSuf
-{
-    RvvSegLoad(rs1, 5:1);
-}
-:vlseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=6 & vd & rs1 & vm & maskSuf
-{
-    RvvSegLoad(rs1, 6:1);
-}
-:vlseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x07 & mop=0 & lumop=0 & mew=0 & nf=7 & vd & rs1 & vm & maskSuf
-{
-    RvvSegLoad(rs1, 7:1);
+    RvvLoad(rs1);
 }
 
-:vsseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=1 & vd & rs1 & vm & maskSuf
+:vsuxei8.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=1 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegStore(rs1, vd, 1:1);
+    RvvStore(rs1, vd);
 }
-:vsseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=2 & vd & rs1 & vm & maskSuf
+:vsuxei16.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=1 & width=5 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegStore(rs1, vd, 2:1);
+    RvvStore(rs1, vd);
 }
-:vsseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=3 & vd & rs1 & vm & maskSuf
+:vsuxei32.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=1 & width=6 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegStore(rs1, vd, 3:1);
+    RvvStore(rs1, vd);
 }
-:vsseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=4 & vd & rs1 & vm & maskSuf
+:vsuxei64.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=1 & width=7 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegStore(rs1, vd, 4:1);
+    RvvStore(rs1, vd);
 }
-:vsseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=5 & vd & rs1 & vm & maskSuf
+
+# Indexed-ordered loads/stores — vloxei{eew}.v / vsoxei{eew}.v (mop=11, nf=0).
+:vloxei8.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=3 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegStore(rs1, vd, 5:1);
+    RvvLoad(rs1);
 }
-:vsseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=6 & vd & rs1 & vm & maskSuf
+:vloxei16.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=3 & width=5 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegStore(rs1, vd, 6:1);
+    RvvLoad(rs1);
 }
-:vsseg.v vd, "("^rs1^")"^maskSuf
-    is opcode=0x27 & mop=0 & sumop=0 & mew=0 & nf=7 & vd & rs1 & vm & maskSuf
+:vloxei32.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=3 & width=6 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
 {
-    RvvSegStore(rs1, vd, 7:1);
+    RvvLoad(rs1);
 }
+:vloxei64.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x07 & mop=3 & width=7 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvLoad(rs1);
+}
+
+:vsoxei8.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=3 & width=0 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+:vsoxei16.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=3 & width=5 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+:vsoxei32.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=3 & width=6 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+:vsoxei64.v vd, "("^rs1^")", vs2^maskSuf
+    is opcode=0x27 & mop=3 & width=7 & nf=0 & mew=0 & vd & rs1 & vs2 & vm & maskSuf
+{
+    RvvStore(rs1, vd);
+}
+
+# ============================================================================
+# Segment loads/stores — RVV 1.0 §7.8 / §7.9 / §7.10.
+#
+# nf field encodes (NFIELDS-1). NFIELDS ranges 2..8 (nf=1..7).
+# Per-EEW × per-NFIELDS expansion below. Constructor count:
+#   unit-stride seg load:  7 nf x 4 eew = 28      (vlsegNeEEW.v)
+#   unit-stride seg store: 7 nf x 4 eew = 28      (vssegNeEEW.v)
+#   strided seg load:      7 nf x 4 eew = 28      (vlssegNeEEW.v)
+#   strided seg store:     7 nf x 4 eew = 28      (vsssegNeEEW.v)
+#   indexed-u seg load:    7 nf x 4 eew = 28      (vluxsegNeiEEW.v)
+#   indexed-o seg load:    7 nf x 4 eew = 28      (vloxsegNeiEEW.v)
+#   indexed-u seg store:   7 nf x 4 eew = 28      (vsuxsegNeiEEW.v)
+#   indexed-o seg store:   7 nf x 4 eew = 28      (vsoxsegNeiEEW.v)
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Unit-stride segment loads — vlseg<n>e<eew>.v (mop=0, lumop=0, nf=1..7).
+# ----------------------------------------------------------------------------
+:vlseg2e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vlseg2e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vlseg2e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vlseg2e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+
+:vlseg3e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vlseg3e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vlseg3e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vlseg3e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+
+:vlseg4e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vlseg4e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vlseg4e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vlseg4e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+
+:vlseg5e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vlseg5e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vlseg5e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vlseg5e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+
+:vlseg6e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vlseg6e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vlseg6e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vlseg6e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+
+:vlseg7e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vlseg7e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vlseg7e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vlseg7e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+
+:vlseg8e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x07 & mop=0 & lumop=0 & width=0 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vlseg8e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=5 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vlseg8e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=6 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vlseg8e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x07 & mop=0 & lumop=0 & width=7 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+
+# ----------------------------------------------------------------------------
+# Unit-stride segment stores — vsseg<n>e<eew>.v (mop=0, sumop=0, nf=1..7).
+# ----------------------------------------------------------------------------
+:vsseg2e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsseg2e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsseg2e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsseg2e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=1 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+
+:vsseg3e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsseg3e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsseg3e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsseg3e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=2 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+
+:vsseg4e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsseg4e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsseg4e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsseg4e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=3 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+
+:vsseg5e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsseg5e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsseg5e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsseg5e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=4 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+
+:vsseg6e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsseg6e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsseg6e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsseg6e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=5 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+
+:vsseg7e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsseg7e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsseg7e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsseg7e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=6 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+
+:vsseg8e8.v vd, "("^rs1^")"^maskSuf   is opcode=0x27 & mop=0 & sumop=0 & width=0 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsseg8e16.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=5 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsseg8e32.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=6 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsseg8e64.v vd, "("^rs1^")"^maskSuf  is opcode=0x27 & mop=0 & sumop=0 & width=7 & nf=7 & mew=0 & vd & rs1 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+
+# ----------------------------------------------------------------------------
+# Strided segment loads — vlsseg<n>e<eew>.v (mop=2, nf=1..7). RVV 1.0 §7.9.
+# ----------------------------------------------------------------------------
+:vlsseg2e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x07 & mop=2 & width=0 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vlsseg2e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=5 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vlsseg2e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=6 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vlsseg2e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=7 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+
+:vlsseg3e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x07 & mop=2 & width=0 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vlsseg3e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=5 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vlsseg3e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=6 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vlsseg3e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=7 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+
+:vlsseg4e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x07 & mop=2 & width=0 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vlsseg4e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=5 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vlsseg4e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=6 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vlsseg4e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=7 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+
+:vlsseg5e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x07 & mop=2 & width=0 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vlsseg5e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=5 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vlsseg5e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=6 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vlsseg5e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=7 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+
+:vlsseg6e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x07 & mop=2 & width=0 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vlsseg6e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=5 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vlsseg6e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=6 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vlsseg6e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=7 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+
+:vlsseg7e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x07 & mop=2 & width=0 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vlsseg7e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=5 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vlsseg7e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=6 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vlsseg7e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=7 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+
+:vlsseg8e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x07 & mop=2 & width=0 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vlsseg8e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=5 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vlsseg8e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=6 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vlsseg8e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x07 & mop=2 & width=7 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+
+# ----------------------------------------------------------------------------
+# Strided segment stores — vssseg<n>e<eew>.v (mop=2, nf=1..7).
+# ----------------------------------------------------------------------------
+:vssseg2e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x27 & mop=2 & width=0 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vssseg2e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=5 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vssseg2e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=6 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vssseg2e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=7 & nf=1 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+
+:vssseg3e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x27 & mop=2 & width=0 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vssseg3e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=5 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vssseg3e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=6 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vssseg3e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=7 & nf=2 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+
+:vssseg4e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x27 & mop=2 & width=0 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vssseg4e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=5 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vssseg4e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=6 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vssseg4e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=7 & nf=3 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+
+:vssseg5e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x27 & mop=2 & width=0 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vssseg5e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=5 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vssseg5e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=6 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vssseg5e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=7 & nf=4 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+
+:vssseg6e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x27 & mop=2 & width=0 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vssseg6e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=5 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vssseg6e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=6 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vssseg6e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=7 & nf=5 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+
+:vssseg7e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x27 & mop=2 & width=0 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vssseg7e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=5 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vssseg7e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=6 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vssseg7e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=7 & nf=6 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+
+:vssseg8e8.v vd, "("^rs1^")", rs2^maskSuf   is opcode=0x27 & mop=2 & width=0 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vssseg8e16.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=5 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vssseg8e32.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=6 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vssseg8e64.v vd, "("^rs1^")", rs2^maskSuf  is opcode=0x27 & mop=2 & width=7 & nf=7 & mew=0 & vd & rs1 & rs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+
+# ----------------------------------------------------------------------------
+# Indexed-unordered segment loads — vluxseg<n>ei<eew>.v (mop=1, nf=1..7).
+# RVV 1.0 §7.10. width = index EEW.
+# ----------------------------------------------------------------------------
+:vluxseg2ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=1 & width=0 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vluxseg2ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=5 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vluxseg2ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=6 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vluxseg2ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=7 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+
+:vluxseg3ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=1 & width=0 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vluxseg3ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=5 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vluxseg3ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=6 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vluxseg3ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=7 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+
+:vluxseg4ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=1 & width=0 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vluxseg4ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=5 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vluxseg4ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=6 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vluxseg4ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=7 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+
+:vluxseg5ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=1 & width=0 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vluxseg5ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=5 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vluxseg5ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=6 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vluxseg5ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=7 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+
+:vluxseg6ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=1 & width=0 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vluxseg6ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=5 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vluxseg6ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=6 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vluxseg6ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=7 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+
+:vluxseg7ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=1 & width=0 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vluxseg7ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=5 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vluxseg7ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=6 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vluxseg7ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=7 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+
+:vluxseg8ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=1 & width=0 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vluxseg8ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=5 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vluxseg8ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=6 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vluxseg8ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=1 & width=7 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+
+# ----------------------------------------------------------------------------
+# Indexed-ordered segment loads — vloxseg<n>ei<eew>.v (mop=3, nf=1..7).
+# ----------------------------------------------------------------------------
+:vloxseg2ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=3 & width=0 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vloxseg2ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=5 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vloxseg2ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=6 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+:vloxseg2ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=7 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 2:1); }
+
+:vloxseg3ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=3 & width=0 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vloxseg3ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=5 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vloxseg3ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=6 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+:vloxseg3ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=7 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 3:1); }
+
+:vloxseg4ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=3 & width=0 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vloxseg4ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=5 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vloxseg4ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=6 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+:vloxseg4ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=7 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 4:1); }
+
+:vloxseg5ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=3 & width=0 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vloxseg5ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=5 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vloxseg5ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=6 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+:vloxseg5ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=7 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 5:1); }
+
+:vloxseg6ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=3 & width=0 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vloxseg6ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=5 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vloxseg6ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=6 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+:vloxseg6ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=7 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 6:1); }
+
+:vloxseg7ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=3 & width=0 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vloxseg7ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=5 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vloxseg7ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=6 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+:vloxseg7ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=7 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 7:1); }
+
+:vloxseg8ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x07 & mop=3 & width=0 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vloxseg8ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=5 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vloxseg8ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=6 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+:vloxseg8ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x07 & mop=3 & width=7 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegLoad(rs1, 8:1); }
+
+# ----------------------------------------------------------------------------
+# Indexed-unordered segment stores — vsuxseg<n>ei<eew>.v (mop=1, nf=1..7).
+# ----------------------------------------------------------------------------
+:vsuxseg2ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=1 & width=0 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsuxseg2ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=5 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsuxseg2ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=6 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsuxseg2ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=7 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+
+:vsuxseg3ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=1 & width=0 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsuxseg3ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=5 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsuxseg3ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=6 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsuxseg3ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=7 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+
+:vsuxseg4ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=1 & width=0 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsuxseg4ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=5 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsuxseg4ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=6 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsuxseg4ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=7 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+
+:vsuxseg5ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=1 & width=0 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsuxseg5ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=5 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsuxseg5ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=6 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsuxseg5ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=7 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+
+:vsuxseg6ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=1 & width=0 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsuxseg6ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=5 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsuxseg6ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=6 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsuxseg6ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=7 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+
+:vsuxseg7ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=1 & width=0 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsuxseg7ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=5 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsuxseg7ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=6 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsuxseg7ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=7 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+
+:vsuxseg8ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=1 & width=0 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsuxseg8ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=5 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsuxseg8ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=6 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsuxseg8ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=1 & width=7 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+
+# ----------------------------------------------------------------------------
+# Indexed-ordered segment stores — vsoxseg<n>ei<eew>.v (mop=3, nf=1..7).
+# ----------------------------------------------------------------------------
+:vsoxseg2ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=3 & width=0 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsoxseg2ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=5 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsoxseg2ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=6 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+:vsoxseg2ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=7 & nf=1 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 2:1); }
+
+:vsoxseg3ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=3 & width=0 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsoxseg3ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=5 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsoxseg3ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=6 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+:vsoxseg3ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=7 & nf=2 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 3:1); }
+
+:vsoxseg4ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=3 & width=0 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsoxseg4ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=5 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsoxseg4ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=6 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+:vsoxseg4ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=7 & nf=3 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 4:1); }
+
+:vsoxseg5ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=3 & width=0 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsoxseg5ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=5 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsoxseg5ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=6 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+:vsoxseg5ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=7 & nf=4 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 5:1); }
+
+:vsoxseg6ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=3 & width=0 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsoxseg6ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=5 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsoxseg6ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=6 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+:vsoxseg6ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=7 & nf=5 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 6:1); }
+
+:vsoxseg7ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=3 & width=0 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsoxseg7ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=5 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsoxseg7ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=6 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+:vsoxseg7ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=7 & nf=6 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 7:1); }
+
+:vsoxseg8ei8.v vd, "("^rs1^")", vs2^maskSuf   is opcode=0x27 & mop=3 & width=0 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsoxseg8ei16.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=5 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsoxseg8ei32.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=6 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }
+:vsoxseg8ei64.v vd, "("^rs1^")", vs2^maskSuf  is opcode=0x27 & mop=3 & width=7 & nf=7 & mew=0 & vd & rs1 & vs2 & vm & maskSuf { RvvSegStore(rs1, vd, 8:1); }

@@ -1,14 +1,21 @@
 # ============================================================================
 # RVV 1.0 — Miscellaneous Vector Instructions
-# (slides, gather, compress — RVV 1.0 §16, §17).
+# (slides, gather, compress — RVV 1.0 §16.3, §16.4, §16.5).
 #
 # These are "data movement / permutation" ops that don't fit neatly under
 # arithmetic, memory, or mask categories.
 #
 # Canonical LLVM: llvm/lib/Target/RISCV/RISCVInstrInfoV.td
-#   - VSlideup / VSlideDown / VSlide1Up / VSlide1Down   (funct6 0x0E..0x0F + 0x38..0x39)
-#   - VRGather / VRGatherEI16                            (funct6 0x0C / 0x0E)
-#   - VCompress                                          (funct6 0x17, vm=1, OPMVV)
+#   - VSlideup / VSlideDown                              (OPIVX/OPIVI, funct6 0x0E/0x0F)
+#   - VSlide1Up / VSlide1Down                            (OPMVX,       funct6 0x0E/0x0F)
+#   - VFSlide1Up / VFSlide1Down                          (OPFVF,       funct6 0x0E/0x0F)
+#   - VRGather                                           (OPIVV/X/I,   funct6 0x0C)
+#   - VRGatherEI16                                       (OPIVV,       funct6 0x0E)
+#   - VCompress                                          (OPMVV,       funct6 0x17, vm=1)
+#
+# Funct6 0x0E is reused across funct3 contexts (OPIVV = vrgatherei16.vv,
+# OPIVX/OPIVI = vslideup.vx/vi, OPMVX = vslide1up.vx, OPFVF = vfslide1up.vf).
+# Funct3 disambiguates; SLEIGH constructors enumerate the funct3 product.
 # ============================================================================
 
 # ----------------------------------------------------------------------------
@@ -27,7 +34,7 @@
     RvvSlide(vs2, uimm5:1);
 }
 
-# vslide1up / vslide1down — single-element slide injecting rs1.
+# vslide1up / vslide1down — single-element slide injecting rs1 (OPMVX, funct3=6).
 :vslide1up.vx vd, vs2, rs1^maskSuf    is opcode=0x57 & funct3=6 & funct6=0x0E & vd & vs2 & rs1 & vm & maskSuf {
     RvvSlide(vs2, rs1);
 }
@@ -35,8 +42,18 @@
     RvvSlide(vs2, rs1);
 }
 
+# vfslide1up.vf / vfslide1down.vf — float-scalar slide (OPFVF, funct3=5).
+# RVV 1.0 §16.3.7.
+:vfslide1up.vf vd, vs2, rs1^maskSuf    is opcode=0x57 & funct3=5 & funct6=0x0E & vd & vs2 & rs1 & vm & maskSuf {
+    RvvSlide(vs2, rs1);
+}
+:vfslide1down.vf vd, vs2, rs1^maskSuf  is opcode=0x57 & funct3=5 & funct6=0x0F & vd & vs2 & rs1 & vm & maskSuf {
+    RvvSlide(vs2, rs1);
+}
+
 # ----------------------------------------------------------------------------
-# Gather / Compress — funct6 0x0C / 0x17.
+# Gather — vrgather.{vv,vx,vi} (funct6=0x0C) and vrgatherei16.vv (funct6=0x0E).
+# RVV 1.0 §16.4 "Vector Register Gather Instructions".
 # ----------------------------------------------------------------------------
 :vrgather.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x0C & vd & vs2 & vs1 & vm & maskSuf {
     RvvGather(vs2, vs1);
@@ -48,7 +65,16 @@
     RvvGather(vs2, uimm5:1);
 }
 
-# vcompress.vm — OPMVV, funct6=0x17, vm=1 (instruction is its own mask form).
+# vrgatherei16.vv — 16-bit-index gather (OPIVV, funct3=0, funct6=0x0E).
+# RVV 1.0 §16.4. Index EEW fixed at 16 bits regardless of vtype SEW.
+:vrgatherei16.vv vd, vs2, vs1^maskSuf  is opcode=0x57 & funct3=0 & funct6=0x0E & vd & vs2 & vs1 & vm & maskSuf {
+    RvvGather(vs2, vs1);
+}
+
+# ----------------------------------------------------------------------------
+# Compress — vcompress.vm (funct6=0x17, vm=1).
+# RVV 1.0 §16.5 "Vector Compress Instruction".
+# ----------------------------------------------------------------------------
 :vcompress.vm vd, vs2, vs1  is opcode=0x57 & funct3=2 & funct6=0x17 & vm=1 & vd & vs2 & vs1 {
     RvvCompress(vs2, vs1);
 }

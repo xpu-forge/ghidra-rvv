@@ -24,12 +24,6 @@ opcode_hex,funct3,funct6,mnemonic,category,operands,description,source
 0x27,5,-,vse16.v,memory,"vs3,(rs1)[,vm]",Unit-stride store 16-bit elements,RVV-1.0-Sec7.4
 0x27,6,-,vse32.v,memory,"vs3,(rs1)[,vm]",Unit-stride store 32-bit elements,RVV-1.0-Sec7.4
 0x27,7,-,vse64.v,memory,"vs3,(rs1)[,vm]",Unit-stride store 64-bit elements,RVV-1.0-Sec7.4
-0x07,-,-,vluxei.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered load,RVV-1.0-Sec7.6
-0x07,-,-,vloxei.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered load,RVV-1.0-Sec7.6
-0x27,-,-,vsuxei.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered store,RVV-1.0-Sec7.6
-0x27,-,-,vsoxei.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered store,RVV-1.0-Sec7.6
-0x07,-,-,vlseg.v,memory,"vd,(rs1)[,vm]",Segmented unit-stride load (nf fields),RVV-1.0-Sec7.8
-0x27,-,-,vsseg.v,memory,"vs3,(rs1)[,vm]",Segmented unit-stride store (nf fields),RVV-1.0-Sec7.8
 0x57,1,0x00,vfadd.vv,float,"vd,vs2,vs1[,vm]",FP vector-vector add,RVV-1.0-Sec13.2
 0x57,5,0x00,vfadd.vf,float,"vd,vs2,rs1[,vm]",FP vector-scalar add,RVV-1.0-Sec13.2
 0x57,1,0x02,vfsub.vv,float,"vd,vs2,vs1[,vm]",FP vector-vector subtract,RVV-1.0-Sec13.2
@@ -254,3 +248,282 @@ opcode_hex,funct3,funct6,mnemonic,category,operands,description,source
 0x57,5,0x17,vfmv.v.f,float,"vd,rs1",Splat FP scalar rs1 across vd,RVV-1.0-Sec13.15
 0x57,1,0x10,vfmv.f.s,float,"rd,vs2",Extract element 0 of vs2 to FP register rd,RVV-1.0-Sec16.2
 0x57,5,0x10,vfmv.s.f,float,"vd,rs1",Write FP rs1 into element 0 of vd (rest unchanged),RVV-1.0-Sec16.2
+0x07,0,-,vlm.v,memory,"vd,(rs1)",Mask register unit-stride load (lumop=0x0B),RVV 1.0 spec 7.4
+0x27,0,-,vsm.v,memory,"vs3,(rs1)",Mask register unit-stride store (sumop=0x0B),RVV 1.0 spec 7.4
+0x07,0,-,vle8ff.v,memory,"vd,(rs1)[,vm]","Unit-stride fault-only-first load (eew=8, lumop=0x10)",RVV 1.0 spec 7.7
+0x07,5,-,vle16ff.v,memory,"vd,(rs1)[,vm]","Unit-stride fault-only-first load (eew=16, lumop=0x10)",RVV 1.0 spec 7.7
+0x07,6,-,vle32ff.v,memory,"vd,(rs1)[,vm]","Unit-stride fault-only-first load (eew=32, lumop=0x10)",RVV 1.0 spec 7.7
+0x07,7,-,vle64ff.v,memory,"vd,(rs1)[,vm]","Unit-stride fault-only-first load (eew=64, lumop=0x10)",RVV 1.0 spec 7.7
+0x07,0,-,vl1re8.v,memory,"vd,(rs1)","Whole 1-register load (nf=0, eew=8, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,5,-,vl1re16.v,memory,"vd,(rs1)","Whole 1-register load (nf=0, eew=16, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,6,-,vl1re32.v,memory,"vd,(rs1)","Whole 1-register load (nf=0, eew=32, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,7,-,vl1re64.v,memory,"vd,(rs1)","Whole 1-register load (nf=0, eew=64, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,0,-,vl2re8.v,memory,"vd,(rs1)","Whole 2-register load (nf=1, eew=8, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,5,-,vl2re16.v,memory,"vd,(rs1)","Whole 2-register load (nf=1, eew=16, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,6,-,vl2re32.v,memory,"vd,(rs1)","Whole 2-register load (nf=1, eew=32, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,7,-,vl2re64.v,memory,"vd,(rs1)","Whole 2-register load (nf=1, eew=64, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,0,-,vl4re8.v,memory,"vd,(rs1)","Whole 4-register load (nf=3, eew=8, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,5,-,vl4re16.v,memory,"vd,(rs1)","Whole 4-register load (nf=3, eew=16, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,6,-,vl4re32.v,memory,"vd,(rs1)","Whole 4-register load (nf=3, eew=32, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,7,-,vl4re64.v,memory,"vd,(rs1)","Whole 4-register load (nf=3, eew=64, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,0,-,vl8re8.v,memory,"vd,(rs1)","Whole 8-register load (nf=7, eew=8, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,5,-,vl8re16.v,memory,"vd,(rs1)","Whole 8-register load (nf=7, eew=16, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,6,-,vl8re32.v,memory,"vd,(rs1)","Whole 8-register load (nf=7, eew=32, lumop=0x08)",RVV 1.0 spec 7.11
+0x07,7,-,vl8re64.v,memory,"vd,(rs1)","Whole 8-register load (nf=7, eew=64, lumop=0x08)",RVV 1.0 spec 7.11
+0x27,0,-,vs1r.v,memory,"vs3,(rs1)","Whole 1-register store (nf=0, sumop=0x08)",RVV 1.0 spec 7.11
+0x27,0,-,vs2r.v,memory,"vs3,(rs1)","Whole 2-register store (nf=1, sumop=0x08)",RVV 1.0 spec 7.11
+0x27,0,-,vs4r.v,memory,"vs3,(rs1)","Whole 4-register store (nf=3, sumop=0x08)",RVV 1.0 spec 7.11
+0x27,0,-,vs8r.v,memory,"vs3,(rs1)","Whole 8-register store (nf=7, sumop=0x08)",RVV 1.0 spec 7.11
+0x07,0,-,vlse8.v,memory,"vd,(rs1),rs2[,vm]",Strided load eew=8 (mop=2),RVV 1.0 spec 7.5
+0x07,5,-,vlse16.v,memory,"vd,(rs1),rs2[,vm]",Strided load eew=16 (mop=2),RVV 1.0 spec 7.5
+0x07,6,-,vlse32.v,memory,"vd,(rs1),rs2[,vm]",Strided load eew=32 (mop=2),RVV 1.0 spec 7.5
+0x07,7,-,vlse64.v,memory,"vd,(rs1),rs2[,vm]",Strided load eew=64 (mop=2),RVV 1.0 spec 7.5
+0x27,0,-,vsse8.v,memory,"vs3,(rs1),rs2[,vm]",Strided store eew=8 (mop=2),RVV 1.0 spec 7.5
+0x27,5,-,vsse16.v,memory,"vs3,(rs1),rs2[,vm]",Strided store eew=16 (mop=2),RVV 1.0 spec 7.5
+0x27,6,-,vsse32.v,memory,"vs3,(rs1),rs2[,vm]",Strided store eew=32 (mop=2),RVV 1.0 spec 7.5
+0x27,7,-,vsse64.v,memory,"vs3,(rs1),rs2[,vm]",Strided store eew=64 (mop=2),RVV 1.0 spec 7.5
+0x07,0,-,vluxei8.v,memory,"vd,(rs1),vs2[,vm]","Indexed-unordered load (index eew=8, mop=1)",RVV 1.0 spec 7.6
+0x07,5,-,vluxei16.v,memory,"vd,(rs1),vs2[,vm]","Indexed-unordered load (index eew=16, mop=1)",RVV 1.0 spec 7.6
+0x07,6,-,vluxei32.v,memory,"vd,(rs1),vs2[,vm]","Indexed-unordered load (index eew=32, mop=1)",RVV 1.0 spec 7.6
+0x07,7,-,vluxei64.v,memory,"vd,(rs1),vs2[,vm]","Indexed-unordered load (index eew=64, mop=1)",RVV 1.0 spec 7.6
+0x07,0,-,vloxei8.v,memory,"vd,(rs1),vs2[,vm]","Indexed-ordered load (index eew=8, mop=3)",RVV 1.0 spec 7.6
+0x07,5,-,vloxei16.v,memory,"vd,(rs1),vs2[,vm]","Indexed-ordered load (index eew=16, mop=3)",RVV 1.0 spec 7.6
+0x07,6,-,vloxei32.v,memory,"vd,(rs1),vs2[,vm]","Indexed-ordered load (index eew=32, mop=3)",RVV 1.0 spec 7.6
+0x07,7,-,vloxei64.v,memory,"vd,(rs1),vs2[,vm]","Indexed-ordered load (index eew=64, mop=3)",RVV 1.0 spec 7.6
+0x27,0,-,vsuxei8.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-unordered store (index eew=8, mop=1)",RVV 1.0 spec 7.6
+0x27,5,-,vsuxei16.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-unordered store (index eew=16, mop=1)",RVV 1.0 spec 7.6
+0x27,6,-,vsuxei32.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-unordered store (index eew=32, mop=1)",RVV 1.0 spec 7.6
+0x27,7,-,vsuxei64.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-unordered store (index eew=64, mop=1)",RVV 1.0 spec 7.6
+0x27,0,-,vsoxei8.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-ordered store (index eew=8, mop=3)",RVV 1.0 spec 7.6
+0x27,5,-,vsoxei16.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-ordered store (index eew=16, mop=3)",RVV 1.0 spec 7.6
+0x27,6,-,vsoxei32.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-ordered store (index eew=32, mop=3)",RVV 1.0 spec 7.6
+0x27,7,-,vsoxei64.v,memory,"vs3,(rs1),vs2[,vm]","Indexed-ordered store (index eew=64, mop=3)",RVV 1.0 spec 7.6
+0x07,0,-,vlseg2e8.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=2 eew=8,RVV 1.0 spec 7.8
+0x07,5,-,vlseg2e16.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=2 eew=16,RVV 1.0 spec 7.8
+0x07,6,-,vlseg2e32.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=2 eew=32,RVV 1.0 spec 7.8
+0x07,7,-,vlseg2e64.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=2 eew=64,RVV 1.0 spec 7.8
+0x07,0,-,vlseg3e8.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=3 eew=8,RVV 1.0 spec 7.8
+0x07,5,-,vlseg3e16.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=3 eew=16,RVV 1.0 spec 7.8
+0x07,6,-,vlseg3e32.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=3 eew=32,RVV 1.0 spec 7.8
+0x07,7,-,vlseg3e64.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=3 eew=64,RVV 1.0 spec 7.8
+0x07,0,-,vlseg4e8.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=4 eew=8,RVV 1.0 spec 7.8
+0x07,5,-,vlseg4e16.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=4 eew=16,RVV 1.0 spec 7.8
+0x07,6,-,vlseg4e32.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=4 eew=32,RVV 1.0 spec 7.8
+0x07,7,-,vlseg4e64.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=4 eew=64,RVV 1.0 spec 7.8
+0x07,0,-,vlseg5e8.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=5 eew=8,RVV 1.0 spec 7.8
+0x07,5,-,vlseg5e16.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=5 eew=16,RVV 1.0 spec 7.8
+0x07,6,-,vlseg5e32.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=5 eew=32,RVV 1.0 spec 7.8
+0x07,7,-,vlseg5e64.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=5 eew=64,RVV 1.0 spec 7.8
+0x07,0,-,vlseg6e8.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=6 eew=8,RVV 1.0 spec 7.8
+0x07,5,-,vlseg6e16.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=6 eew=16,RVV 1.0 spec 7.8
+0x07,6,-,vlseg6e32.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=6 eew=32,RVV 1.0 spec 7.8
+0x07,7,-,vlseg6e64.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=6 eew=64,RVV 1.0 spec 7.8
+0x07,0,-,vlseg7e8.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=7 eew=8,RVV 1.0 spec 7.8
+0x07,5,-,vlseg7e16.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=7 eew=16,RVV 1.0 spec 7.8
+0x07,6,-,vlseg7e32.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=7 eew=32,RVV 1.0 spec 7.8
+0x07,7,-,vlseg7e64.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=7 eew=64,RVV 1.0 spec 7.8
+0x07,0,-,vlseg8e8.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=8 eew=8,RVV 1.0 spec 7.8
+0x07,5,-,vlseg8e16.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=8 eew=16,RVV 1.0 spec 7.8
+0x07,6,-,vlseg8e32.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=8 eew=32,RVV 1.0 spec 7.8
+0x07,7,-,vlseg8e64.v,memory,"vd,(rs1)[,vm]",Segment unit-stride load nf=8 eew=64,RVV 1.0 spec 7.8
+0x27,0,-,vsseg2e8.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=2 eew=8,RVV 1.0 spec 7.8
+0x27,5,-,vsseg2e16.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=2 eew=16,RVV 1.0 spec 7.8
+0x27,6,-,vsseg2e32.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=2 eew=32,RVV 1.0 spec 7.8
+0x27,7,-,vsseg2e64.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=2 eew=64,RVV 1.0 spec 7.8
+0x27,0,-,vsseg3e8.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=3 eew=8,RVV 1.0 spec 7.8
+0x27,5,-,vsseg3e16.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=3 eew=16,RVV 1.0 spec 7.8
+0x27,6,-,vsseg3e32.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=3 eew=32,RVV 1.0 spec 7.8
+0x27,7,-,vsseg3e64.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=3 eew=64,RVV 1.0 spec 7.8
+0x27,0,-,vsseg4e8.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=4 eew=8,RVV 1.0 spec 7.8
+0x27,5,-,vsseg4e16.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=4 eew=16,RVV 1.0 spec 7.8
+0x27,6,-,vsseg4e32.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=4 eew=32,RVV 1.0 spec 7.8
+0x27,7,-,vsseg4e64.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=4 eew=64,RVV 1.0 spec 7.8
+0x27,0,-,vsseg5e8.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=5 eew=8,RVV 1.0 spec 7.8
+0x27,5,-,vsseg5e16.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=5 eew=16,RVV 1.0 spec 7.8
+0x27,6,-,vsseg5e32.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=5 eew=32,RVV 1.0 spec 7.8
+0x27,7,-,vsseg5e64.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=5 eew=64,RVV 1.0 spec 7.8
+0x27,0,-,vsseg6e8.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=6 eew=8,RVV 1.0 spec 7.8
+0x27,5,-,vsseg6e16.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=6 eew=16,RVV 1.0 spec 7.8
+0x27,6,-,vsseg6e32.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=6 eew=32,RVV 1.0 spec 7.8
+0x27,7,-,vsseg6e64.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=6 eew=64,RVV 1.0 spec 7.8
+0x27,0,-,vsseg7e8.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=7 eew=8,RVV 1.0 spec 7.8
+0x27,5,-,vsseg7e16.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=7 eew=16,RVV 1.0 spec 7.8
+0x27,6,-,vsseg7e32.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=7 eew=32,RVV 1.0 spec 7.8
+0x27,7,-,vsseg7e64.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=7 eew=64,RVV 1.0 spec 7.8
+0x27,0,-,vsseg8e8.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=8 eew=8,RVV 1.0 spec 7.8
+0x27,5,-,vsseg8e16.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=8 eew=16,RVV 1.0 spec 7.8
+0x27,6,-,vsseg8e32.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=8 eew=32,RVV 1.0 spec 7.8
+0x27,7,-,vsseg8e64.v,memory,"vs3,(rs1)[,vm]",Segment unit-stride store nf=8 eew=64,RVV 1.0 spec 7.8
+0x07,0,-,vlsseg2e8.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=2 eew=8,RVV 1.0 spec 7.9
+0x07,5,-,vlsseg2e16.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=2 eew=16,RVV 1.0 spec 7.9
+0x07,6,-,vlsseg2e32.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=2 eew=32,RVV 1.0 spec 7.9
+0x07,7,-,vlsseg2e64.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=2 eew=64,RVV 1.0 spec 7.9
+0x07,0,-,vlsseg3e8.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=3 eew=8,RVV 1.0 spec 7.9
+0x07,5,-,vlsseg3e16.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=3 eew=16,RVV 1.0 spec 7.9
+0x07,6,-,vlsseg3e32.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=3 eew=32,RVV 1.0 spec 7.9
+0x07,7,-,vlsseg3e64.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=3 eew=64,RVV 1.0 spec 7.9
+0x07,0,-,vlsseg4e8.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=4 eew=8,RVV 1.0 spec 7.9
+0x07,5,-,vlsseg4e16.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=4 eew=16,RVV 1.0 spec 7.9
+0x07,6,-,vlsseg4e32.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=4 eew=32,RVV 1.0 spec 7.9
+0x07,7,-,vlsseg4e64.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=4 eew=64,RVV 1.0 spec 7.9
+0x07,0,-,vlsseg5e8.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=5 eew=8,RVV 1.0 spec 7.9
+0x07,5,-,vlsseg5e16.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=5 eew=16,RVV 1.0 spec 7.9
+0x07,6,-,vlsseg5e32.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=5 eew=32,RVV 1.0 spec 7.9
+0x07,7,-,vlsseg5e64.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=5 eew=64,RVV 1.0 spec 7.9
+0x07,0,-,vlsseg6e8.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=6 eew=8,RVV 1.0 spec 7.9
+0x07,5,-,vlsseg6e16.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=6 eew=16,RVV 1.0 spec 7.9
+0x07,6,-,vlsseg6e32.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=6 eew=32,RVV 1.0 spec 7.9
+0x07,7,-,vlsseg6e64.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=6 eew=64,RVV 1.0 spec 7.9
+0x07,0,-,vlsseg7e8.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=7 eew=8,RVV 1.0 spec 7.9
+0x07,5,-,vlsseg7e16.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=7 eew=16,RVV 1.0 spec 7.9
+0x07,6,-,vlsseg7e32.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=7 eew=32,RVV 1.0 spec 7.9
+0x07,7,-,vlsseg7e64.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=7 eew=64,RVV 1.0 spec 7.9
+0x07,0,-,vlsseg8e8.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=8 eew=8,RVV 1.0 spec 7.9
+0x07,5,-,vlsseg8e16.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=8 eew=16,RVV 1.0 spec 7.9
+0x07,6,-,vlsseg8e32.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=8 eew=32,RVV 1.0 spec 7.9
+0x07,7,-,vlsseg8e64.v,memory,"vd,(rs1),rs2[,vm]",Strided segment load nf=8 eew=64,RVV 1.0 spec 7.9
+0x27,0,-,vssseg2e8.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=2 eew=8,RVV 1.0 spec 7.9
+0x27,5,-,vssseg2e16.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=2 eew=16,RVV 1.0 spec 7.9
+0x27,6,-,vssseg2e32.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=2 eew=32,RVV 1.0 spec 7.9
+0x27,7,-,vssseg2e64.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=2 eew=64,RVV 1.0 spec 7.9
+0x27,0,-,vssseg3e8.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=3 eew=8,RVV 1.0 spec 7.9
+0x27,5,-,vssseg3e16.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=3 eew=16,RVV 1.0 spec 7.9
+0x27,6,-,vssseg3e32.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=3 eew=32,RVV 1.0 spec 7.9
+0x27,7,-,vssseg3e64.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=3 eew=64,RVV 1.0 spec 7.9
+0x27,0,-,vssseg4e8.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=4 eew=8,RVV 1.0 spec 7.9
+0x27,5,-,vssseg4e16.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=4 eew=16,RVV 1.0 spec 7.9
+0x27,6,-,vssseg4e32.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=4 eew=32,RVV 1.0 spec 7.9
+0x27,7,-,vssseg4e64.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=4 eew=64,RVV 1.0 spec 7.9
+0x27,0,-,vssseg5e8.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=5 eew=8,RVV 1.0 spec 7.9
+0x27,5,-,vssseg5e16.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=5 eew=16,RVV 1.0 spec 7.9
+0x27,6,-,vssseg5e32.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=5 eew=32,RVV 1.0 spec 7.9
+0x27,7,-,vssseg5e64.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=5 eew=64,RVV 1.0 spec 7.9
+0x27,0,-,vssseg6e8.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=6 eew=8,RVV 1.0 spec 7.9
+0x27,5,-,vssseg6e16.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=6 eew=16,RVV 1.0 spec 7.9
+0x27,6,-,vssseg6e32.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=6 eew=32,RVV 1.0 spec 7.9
+0x27,7,-,vssseg6e64.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=6 eew=64,RVV 1.0 spec 7.9
+0x27,0,-,vssseg7e8.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=7 eew=8,RVV 1.0 spec 7.9
+0x27,5,-,vssseg7e16.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=7 eew=16,RVV 1.0 spec 7.9
+0x27,6,-,vssseg7e32.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=7 eew=32,RVV 1.0 spec 7.9
+0x27,7,-,vssseg7e64.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=7 eew=64,RVV 1.0 spec 7.9
+0x27,0,-,vssseg8e8.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=8 eew=8,RVV 1.0 spec 7.9
+0x27,5,-,vssseg8e16.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=8 eew=16,RVV 1.0 spec 7.9
+0x27,6,-,vssseg8e32.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=8 eew=32,RVV 1.0 spec 7.9
+0x27,7,-,vssseg8e64.v,memory,"vs3,(rs1),rs2[,vm]",Strided segment store nf=8 eew=64,RVV 1.0 spec 7.9
+0x07,0,-,vluxseg2ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=2 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vluxseg2ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=2 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vluxseg2ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=2 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vluxseg2ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=2 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vluxseg3ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=3 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vluxseg3ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=3 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vluxseg3ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=3 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vluxseg3ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=3 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vluxseg4ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=4 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vluxseg4ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=4 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vluxseg4ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=4 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vluxseg4ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=4 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vluxseg5ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=5 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vluxseg5ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=5 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vluxseg5ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=5 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vluxseg5ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=5 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vluxseg6ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=6 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vluxseg6ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=6 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vluxseg6ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=6 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vluxseg6ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=6 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vluxseg7ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=7 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vluxseg7ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=7 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vluxseg7ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=7 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vluxseg7ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=7 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vluxseg8ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=8 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vluxseg8ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=8 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vluxseg8ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=8 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vluxseg8ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-unordered segment load nf=8 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vloxseg2ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=2 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vloxseg2ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=2 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vloxseg2ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=2 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vloxseg2ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=2 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vloxseg3ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=3 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vloxseg3ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=3 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vloxseg3ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=3 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vloxseg3ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=3 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vloxseg4ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=4 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vloxseg4ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=4 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vloxseg4ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=4 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vloxseg4ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=4 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vloxseg5ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=5 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vloxseg5ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=5 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vloxseg5ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=5 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vloxseg5ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=5 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vloxseg6ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=6 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vloxseg6ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=6 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vloxseg6ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=6 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vloxseg6ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=6 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vloxseg7ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=7 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vloxseg7ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=7 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vloxseg7ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=7 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vloxseg7ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=7 idx-eew=64,RVV 1.0 spec 7.10
+0x07,0,-,vloxseg8ei8.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=8 idx-eew=8,RVV 1.0 spec 7.10
+0x07,5,-,vloxseg8ei16.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=8 idx-eew=16,RVV 1.0 spec 7.10
+0x07,6,-,vloxseg8ei32.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=8 idx-eew=32,RVV 1.0 spec 7.10
+0x07,7,-,vloxseg8ei64.v,memory,"vd,(rs1),vs2[,vm]",Indexed-ordered segment load nf=8 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsuxseg2ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=2 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsuxseg2ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=2 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsuxseg2ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=2 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsuxseg2ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=2 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsuxseg3ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=3 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsuxseg3ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=3 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsuxseg3ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=3 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsuxseg3ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=3 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsuxseg4ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=4 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsuxseg4ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=4 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsuxseg4ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=4 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsuxseg4ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=4 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsuxseg5ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=5 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsuxseg5ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=5 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsuxseg5ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=5 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsuxseg5ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=5 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsuxseg6ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=6 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsuxseg6ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=6 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsuxseg6ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=6 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsuxseg6ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=6 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsuxseg7ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=7 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsuxseg7ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=7 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsuxseg7ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=7 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsuxseg7ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=7 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsuxseg8ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=8 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsuxseg8ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=8 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsuxseg8ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=8 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsuxseg8ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-unordered segment store nf=8 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsoxseg2ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=2 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsoxseg2ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=2 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsoxseg2ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=2 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsoxseg2ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=2 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsoxseg3ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=3 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsoxseg3ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=3 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsoxseg3ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=3 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsoxseg3ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=3 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsoxseg4ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=4 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsoxseg4ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=4 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsoxseg4ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=4 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsoxseg4ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=4 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsoxseg5ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=5 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsoxseg5ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=5 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsoxseg5ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=5 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsoxseg5ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=5 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsoxseg6ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=6 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsoxseg6ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=6 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsoxseg6ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=6 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsoxseg6ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=6 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsoxseg7ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=7 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsoxseg7ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=7 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsoxseg7ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=7 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsoxseg7ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=7 idx-eew=64,RVV 1.0 spec 7.10
+0x27,0,-,vsoxseg8ei8.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=8 idx-eew=8,RVV 1.0 spec 7.10
+0x27,5,-,vsoxseg8ei16.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=8 idx-eew=16,RVV 1.0 spec 7.10
+0x27,6,-,vsoxseg8ei32.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=8 idx-eew=32,RVV 1.0 spec 7.10
+0x27,7,-,vsoxseg8ei64.v,memory,"vs3,(rs1),vs2[,vm]",Indexed-ordered segment store nf=8 idx-eew=64,RVV 1.0 spec 7.10
+0x57,0,0x0E,vrgatherei16.vv,misc,"vd,vs2,vs1[,vm]",Register gather with EEW=16 indices,RVV 1.0 spec 16.4
+0x57,5,0x0E,vfslide1up.vf,misc,"vd,vs2,rs1[,vm]",FP slide up by 1 injecting rs1 FP scalar,RVV 1.0 spec 16.3
+0x57,5,0x0F,vfslide1down.vf,misc,"vd,vs2,rs1[,vm]",FP slide down by 1 injecting rs1 FP scalar,RVV 1.0 spec 16.3
+0x57,2,0x14,viota.m,mask,"vd,vs2[,vm]",Iota: prefix-sum over mask (vs1sel=16),RVV 1.0 spec 15.8
+0x57,2,0x14,vid.v,mask,"vd[,vm]",Element index generator (vs1sel=17),RVV 1.0 spec 15.9
