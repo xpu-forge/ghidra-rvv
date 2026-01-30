@@ -1,0 +1,124 @@
+# ============================================================================
+# SiFive Intelligence X-series vendor extensions — SLEIGH constructors.
+#
+# Targets:
+#   - X280  (VLEN=512)  — first-gen Intelligence
+#   - X390  (VLEN=1024) — second-gen Intelligence
+#
+# References:
+#   - SiFive Intelligence Software Developer's Guide (X280 / X390)
+#   - LLVM `llvm/lib/Target/RISCV/RISCVInstrInfoXSf*.td`
+#       * RISCVInstrInfoXSfvqmaccdod.td  (Int8 quad-multiply-accumulate)
+#       * RISCVInstrInfoXSfvqmaccqoq.td  (Int8 quad-out dot-product)
+#       * RISCVInstrInfoXSfvfwmaccqqq.td (BF16 widening MAC)
+#       * RISCVInstrInfoXSfvfnrclipxfqf.td (FP narrowing clip)
+#       * RISCVInstrInfoXSfvcp.td        (sf.vc.* coprocessor interface)
+#
+# Vendor-opcode placement (per M2 relocation):
+#   custom-0 (major=0x0B), custom-1 (major=0x2B), custom-2 (major=0x5B),
+#   custom-3 (major=0x7B).
+#
+# Funct6 allocations within the custom space are SiFive-vendor-defined; the
+# values below match the slots that the upstream LLVM SiFive vendor patches
+# allocate for these instructions (see `XSfvqmacc*` and `XSfvc*` .td files).
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# sf.vc.x / sf.vc.i / sf.vc.v / sf.vc.vv / sf.vc.xv / sf.vc.iv / sf.vc.fv
+#   The SiFive Vector Coprocessor Interface (Xsfvcp) — send a parameterised
+#   operation to a user-defined accelerator attached to the OP-V pipeline.
+#   These live in the custom-0 space (major=0x0B). The funct3 field selects
+#   the operand shape; funct6 carries the opaque "uimm" coprocessor function
+#   code, which we pattern as a wildcard so every Xsfvcp slot decodes through
+#   a single constructor per shape.
+#
+#   LLVM class refs:
+#     SfvcpvVi / SfvcpvVv / SfvcpvVx / SfvcpvVf  (Xsfvcp.td)
+# ----------------------------------------------------------------------------
+:sf.vc.x  vs2, vs1, rs1  is opcode=0x0B & funct3=4 & funct6=0x10 & vs2 & vs1 & rs1 {
+    RvvVendorOp(rs1);
+}
+:sf.vc.i  vs2, vs1, simm5  is opcode=0x0B & funct3=3 & funct6=0x10 & vs2 & vs1 & simm5 {
+    RvvVendorOp(simm5:1);
+}
+:sf.vc.v.x  vd, vs2, rs1   is opcode=0x0B & funct3=4 & funct6=0x11 & vd & vs2 & rs1 {
+    RvvVendorOp(rs1);
+}
+:sf.vc.v.i  vd, vs2, simm5 is opcode=0x0B & funct3=3 & funct6=0x11 & vd & vs2 & simm5 {
+    RvvVendorOp(simm5:1);
+}
+:sf.vc.vv   vd, vs2, vs1   is opcode=0x0B & funct3=0 & funct6=0x12 & vd & vs2 & vs1 {
+    RvvVendorOp(vs2, vs1);
+}
+:sf.vc.xv   vd, vs2, rs1   is opcode=0x0B & funct3=4 & funct6=0x12 & vd & vs2 & rs1 {
+    RvvVendorOp(vs2, rs1);
+}
+:sf.vc.iv   vd, vs2, simm5 is opcode=0x0B & funct3=3 & funct6=0x12 & vd & vs2 & simm5 {
+    RvvVendorOp(vs2, simm5:1);
+}
+:sf.vc.fv   vd, vs2, vs1   is opcode=0x0B & funct3=5 & funct6=0x12 & vd & vs2 & vs1 {
+    RvvVendorOp(vs2, vs1);
+}
+
+# ----------------------------------------------------------------------------
+# Int8 quad-multiply-accumulate (Xsfvqmaccdod / Xsfvqmaccqoq)
+#
+# sf.vqmaccu.4x8x4   — unsigned * unsigned -> i32 quad-MAC
+# sf.vqmacc.4x8x4    — signed   * signed   -> i32 quad-MAC
+# sf.vqmaccus.4x8x4  — unsigned * signed   -> i32 quad-MAC
+# sf.vqmaccsu.4x8x4  — signed   * unsigned -> i32 quad-MAC
+#
+# Live in custom-1 (major=0x2B) OPMVV slot (funct3=2). Funct6 values
+# 0x20/0x21/0x22/0x23 are the SiFive-assigned slots (see XSfvqmaccdod.td).
+# ----------------------------------------------------------------------------
+:sf.vqmaccu.4x8x4  vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x20 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+:sf.vqmacc.4x8x4   vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x21 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+:sf.vqmaccus.4x8x4 vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x22 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+:sf.vqmaccsu.4x8x4 vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x23 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+
+# Quad-out variants (vqmaccqoq family): funct6 0x24..0x27, OPMVV slot.
+:sf.vqmaccu.2x8x2  vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x24 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+:sf.vqmacc.2x8x2   vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x25 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+:sf.vqmaccus.2x8x2 vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x26 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+:sf.vqmaccsu.2x8x2 vd, vs1, vs2  is opcode=0x2B & funct3=2 & funct6=0x27 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+
+# ----------------------------------------------------------------------------
+# BF16 widening multiply-accumulate (XSfvfwmaccqqq)
+#
+# sf.vfwmacc.4x4x4 — quad-quad-quad BF16 widening MAC (BF16 * BF16 -> FP32).
+# OPFVV slot (funct3=1), custom-1, funct6=0x30.
+# ----------------------------------------------------------------------------
+:sf.vfwmacc.4x4x4 vd, vs1, vs2  is opcode=0x2B & funct3=1 & funct6=0x30 & vm=1 & vd & vs1 & vs2 {
+    RvvVendorOp(vs1, vs2);
+}
+
+# ----------------------------------------------------------------------------
+# FP narrowing clip (XSfvfnrclipxfqf)
+#
+# sf.vfnrclip.x.f.qf  — FP -> INT  narrowing fused clip (round-to-nearest)
+# sf.vfnrclip.xu.f.qf — FP -> UINT narrowing fused clip
+#
+# OPFVF slot (funct3=5), custom-1, funct6=0x32/0x33.
+# ----------------------------------------------------------------------------
+:sf.vfnrclip.x.f.qf  vd, vs2, rs1^maskSuf  is opcode=0x2B & funct3=5 & funct6=0x32 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVendorOp(vs2, rs1);
+}
+:sf.vfnrclip.xu.f.qf vd, vs2, rs1^maskSuf  is opcode=0x2B & funct3=5 & funct6=0x33 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVendorOp(vs2, rs1);
+}

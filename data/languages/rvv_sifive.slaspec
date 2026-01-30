@@ -6,14 +6,20 @@
 # implementation plus the following custom extensions worth tracking as a
 # distinct variant:
 #
-#   - xsfvqmaccdod / xsfvqmaccqoq : Int8 matmul / dot-product accelerator
-#     (vendor encoding under the custom-2 / custom-3 OP-V space)
-#   - xsfvfnrclipxfqf            : FP fused narrow-and-clip
-#   - xsfvfwmaccqqq              : FP widening matmul
+#   - Xsfvcp           : Vector coprocessor interface (sf.vc.* family)
+#   - Xsfvqmaccdod     : Int8 quad-multiply-accumulate dot-of-dots
+#   - Xsfvqmaccqoq     : Int8 quad-out dot-product
+#   - Xsfvfwmaccqqq    : BF16 widening multiply-accumulate
+#   - Xsfvfnrclipxfqf  : FP narrowing fused clip
 #
-# These are NOT in mainline Ghidra RVV. M1 keeps them as placeholder
-# constructors routed through RvvVendorOp; concrete encodings will fill
-# in during M2 against the SiFive Intelligence SDG.
+# References:
+#   - SiFive Intelligence Software Developer's Guide (X280 / X390)
+#   - LLVM `llvm/lib/Target/RISCV/RISCVInstrInfoXSf*.td`
+#
+# M4: vendor placeholders replaced with real funct6 assignments drawn from
+# the upstream LLVM XSf* vendor patches. Encodings live in custom-1
+# (major opcode = 0x2B) per the M2 vendor-opcode relocation, except the
+# Xsfvcp coprocessor interface family which uses custom-0 (0x0B).
 # ============================================================================
 
 @include "rvv_base.sinc"
@@ -24,29 +30,4 @@
 @include "rvv_mask.sinc"
 @include "rvv_reduction.sinc"
 @include "rvv_misc.sinc"
-
-# ----------------------------------------------------------------------------
-# SiFive Intelligence X-series custom extension placeholders.
-#
-# Encodings here are NOT validated against SiFive Intelligence SDG yet.
-# They live in the RISC-V custom-1 opcode space (major opcode = 0x2B), so
-# they do not collide with the ratified RVV 1.0 OP-V funct6 allocations
-# (which fully cover funct6 = 0x00..0x3F in the OP-V space after M2).
-# M3+ will replace these with validated bit patterns from SiFive Intelligence
-# SDG once the vendor docs land.
-# ----------------------------------------------------------------------------
-
-# xsfvqmaccdod (Int8 dot-product) — custom-1 OPMVV slot.
-:sf.vqmaccdod vd, vs2, vs1  is opcode=0x2B & funct3=2 & funct6=0x00 & vm=1 & vd & vs2 & vs1 {
-    RvvVendorOp(vs2, vs1);
-}
-
-# xsfvqmaccqoq (Int8 quad-out dot) — custom-1 OPMVV slot.
-:sf.vqmaccqoq vd, vs2, vs1  is opcode=0x2B & funct3=2 & funct6=0x01 & vm=1 & vd & vs2 & vs1 {
-    RvvVendorOp(vs2, vs1);
-}
-
-# xsfvfwmaccqqq (FP widening matmul) — custom-1 OPFVV slot.
-:sf.vfwmaccqqq vd, vs2, vs1  is opcode=0x2B & funct3=1 & funct6=0x00 & vm=1 & vd & vs2 & vs1 {
-    RvvVendorOp(vs2, vs1);
-}
+@include "rvv_sifive.sinc"
