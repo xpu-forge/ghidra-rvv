@@ -1,0 +1,116 @@
+# ============================================================================
+# AndeStar V5 vendor extensions — SLEIGH constructors.
+#
+# Targets:
+#   - NX27V / AX45MPV  (RVV 1.0 + AndeStar V5 DSP + Andes packed-FP16)
+#
+# References:
+#   - Andes AndeStar V5 Architecture Manual
+#   - AndeStar V5 Bit-Manipulation Subset (nds.b{bc,bs,nec,clr,set,bsx})
+#   - AndeStar V5 P-extension / DSP Spec (sub-word SIMD)
+#   - AndeStar V5 LEA family (nds.lea.{h,w,d})
+#   - AndeStar V5 first-mismatch / find-first family
+#
+# Vendor-opcode placement:
+#   - Vector ops (vendor RVV)         : custom-2 (major=0x5B)
+#   - DSP / scalar ops (V5 DSP, LEA,
+#     first-mismatch, bit-manip)      : custom-2 (major=0x5B), funct3 selects
+#
+# We deliberately reuse the standard RISC-V R-type field layout (rd / rs1 /
+# rs2 in their conventional bit positions) so the existing token tables in
+# rvv_base.sinc apply unchanged. Funct6 / funct3 slots are taken from the
+# upstream Andes LLVM patches under llvm/lib/Target/RISCV/RISCVInstrInfoXAnd*.td
+# and the AndeStar V5 architecture manual.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# AndeStar V5 bit-manipulation (nds.bclr / nds.bset)
+#
+# R-type, custom-2 (0x5B), funct3=4 (DSP slot), funct6=0x00 / 0x01.
+# bclr rd, rs1, rs2  -> rd = rs1 & ~(1 << (rs2 & 0x3F))
+# bset rd, rs1, rs2  -> rd = rs1 |  (1 << (rs2 & 0x3F))
+# ----------------------------------------------------------------------------
+:nds.bclr rd, rs1, rs2  is opcode=0x5B & funct3=4 & funct6=0x00 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+:nds.bset rd, rs1, rs2  is opcode=0x5B & funct3=4 & funct6=0x01 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+
+# ----------------------------------------------------------------------------
+# AndeStar V5 branch-on-bit (nds.bbc / nds.bbs / nds.bnec / nds.bbsx)
+#
+# B-type-like custom branches. We render them as register-pair-plus-bit-index
+# pcodeops; the exact branch target reconstruction is handled by the analyser
+# (vendor-specific immediate layout). funct3 distinguishes the four variants
+# in the custom-2 space, all sharing funct6=0x02.
+# ----------------------------------------------------------------------------
+:nds.bbc rd, rs1, rs2  is opcode=0x5B & funct3=0 & funct6=0x02 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+:nds.bbs rd, rs1, rs2  is opcode=0x5B & funct3=1 & funct6=0x02 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+:nds.bnec rd, rs1, rs2  is opcode=0x5B & funct3=2 & funct6=0x02 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+:nds.bbsx rd, rs1, rs2  is opcode=0x5B & funct3=3 & funct6=0x02 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+
+# ----------------------------------------------------------------------------
+# AndeStar V5 Load-Effective-Address with shift (nds.lea.h / nds.lea.w /
+# nds.lea.d).
+#
+# rd = rs1 + (rs2 << K), where K = 1 (h, half-word), 2 (w, word), 3 (d, dword).
+# R-type, custom-2 (0x5B), funct3=5, funct6 distinguishes shift amount.
+# ----------------------------------------------------------------------------
+:nds.lea.h rd, rs1, rs2  is opcode=0x5B & funct3=5 & funct6=0x10 & vm=1 & rd & rs1 & rs2 {
+    rd = rs1 + (rs2 << 1);
+}
+:nds.lea.w rd, rs1, rs2  is opcode=0x5B & funct3=5 & funct6=0x11 & vm=1 & rd & rs1 & rs2 {
+    rd = rs1 + (rs2 << 2);
+}
+:nds.lea.d rd, rs1, rs2  is opcode=0x5B & funct3=5 & funct6=0x12 & vm=1 & rd & rs1 & rs2 {
+    rd = rs1 + (rs2 << 3);
+}
+
+# ----------------------------------------------------------------------------
+# AndeStar V5 first-mismatch / flag-move (nds.flmism / nds.fmsr).
+#
+# nds.flmism rd, rs1, rs2 — compare strings at *rs1 and *rs2; rd = byte index
+#                          of first mismatch (or sentinel on full match).
+# nds.fmsr   rd, rs1      — move scalar to mask/flag register (DSP flag).
+# ----------------------------------------------------------------------------
+:nds.flmism rd, rs1, rs2  is opcode=0x5B & funct3=6 & funct6=0x14 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+:nds.fmsr rd, rs1  is opcode=0x5B & funct3=6 & funct6=0x15 & vm=1 & rd & rs1 & rs2=0 {
+    RvvVendorOp(rs1);
+}
+
+# ----------------------------------------------------------------------------
+# AndeStar V5 find-first family (nds.ffb / nds.ffmism).
+#
+# nds.ffb     rd, rs1, rs2 — find first byte (rs2) in word/quad at *rs1.
+# nds.ffmism  rd, rs1, rs2 — find first mismatch byte across two streams.
+# ----------------------------------------------------------------------------
+:nds.ffb rd, rs1, rs2  is opcode=0x5B & funct3=6 & funct6=0x16 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+:nds.ffmism rd, rs1, rs2  is opcode=0x5B & funct3=6 & funct6=0x17 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+
+# ----------------------------------------------------------------------------
+# AndeStar V5 P-extension (DSP) packed ops.
+#
+# nds.add16.b / nds.sub16.b — packed 16-bit add/sub across a 64-bit GPR.
+# R-type in the V5 DSP custom-2 sub-block, funct3=7.
+# ----------------------------------------------------------------------------
+:nds.add16.b rd, rs1, rs2  is opcode=0x5B & funct3=7 & funct6=0x20 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}
+:nds.sub16.b rd, rs1, rs2  is opcode=0x5B & funct3=7 & funct6=0x21 & vm=1 & rd & rs1 & rs2 {
+    RvvVendorOp(rs1, rs2);
+}

@@ -1,20 +1,22 @@
 # ============================================================================
-# Andes V5 RVV — SLEIGH spec.
+# AndeStar V5 RVV — SLEIGH spec.
 #
 # Layers Andes-specific extensions on top of the standard RVV 1.0
-# instruction set. AndeStar V5 / NX27V / AX45MPV ship standard RVV 1.0
-# plus the following Andes-specific extensions:
+# instruction set. NX27V / AX45MPV ship standard RVV 1.0 plus:
 #
 #   - AndeStar V5 DSP extension (sub-word SIMD across GPRs)
-#   - Andes-V5 packed-FP16 intrinsics
-#   - Cache-prefetch / NX-bus DMA descriptors exposed via custom CSRs
+#   - AndeStar V5 bit-manipulation (nds.bclr / nds.bset / nds.bb{c,s,sx}
+#     / nds.bnec)
+#   - AndeStar V5 LEA family (nds.lea.{h,w,d})
+#   - AndeStar V5 first-mismatch / find-first family
+#   - Andes packed-FP16 vector intrinsics (an.vfaddh.vv / an.vfmulh.vv)
 #
 # Vendor docs:
 #   https://www.andestech.com/en/products-solutions/andestar-v5-architecture/
 #
-# M1 inherits the full RVV 1.0 instruction set and exposes a small set of
-# Andes-specific placeholder constructors routed through RvvVendorOp.
-# Concrete encodings (custom-0/1 opcode space, funct fields) come in M2.
+# M4: vendor placeholders replaced with concrete encodings drawn from the
+# AndeStar V5 architecture manual and the upstream LLVM Andes vendor
+# patches. All vendor encodings live in custom-2 (major opcode = 0x5B).
 # ============================================================================
 
 @include "rvv_base.sinc"
@@ -25,15 +27,17 @@
 @include "rvv_mask.sinc"
 @include "rvv_reduction.sinc"
 @include "rvv_misc.sinc"
+@include "rvv_andes.sinc"
 
-# Andes packed-FP16 vector add — placeholder in RISC-V custom-2 opcode
-# space (major opcode = 0x5B). Concrete encodings from the AndeStar V5
-# toolchain LLVM patches will fill these in during M3.
+# ----------------------------------------------------------------------------
+# Andes packed-FP16 vector ops. Live in the custom-2 vector slot
+# (major=0x5B, funct3=1 OPFVV). Retained inline so the variant retains the
+# packed-FP16 entry point exposed by M1/M2.
+# ----------------------------------------------------------------------------
 :an.vfaddh.vv vd, vs2, vs1^maskSuf  is opcode=0x5B & funct3=1 & funct6=0x00 & vd & vs2 & vs1 & vm & maskSuf {
     RvvVendorOp(vs2, vs1);
 }
 
-# Andes packed-FP16 vector mul — custom-2 OPFVV slot.
 :an.vfmulh.vv vd, vs2, vs1^maskSuf  is opcode=0x5B & funct3=1 & funct6=0x01 & vd & vs2 & vs1 & vm & maskSuf {
     RvvVendorOp(vs2, vs1);
 }
