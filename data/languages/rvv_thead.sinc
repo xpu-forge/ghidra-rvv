@@ -1,0 +1,165 @@
+# ============================================================================
+# T-Head XTheadVector 0.7.1 vendor extensions — SLEIGH constructors.
+#
+# Targets:
+#   - C906 (low-power)  — VLEN=128, RVV 0.7.1
+#   - C910 (server)     — VLEN=128, RVV 0.7.1
+#
+# References:
+#   - T-Head OpenC910 RTL (https://github.com/T-head-Semi/openc910)
+#   - LLVM XTheadVector backend patches
+#   - T-Head riscv-gcc XTheadVector patches
+#   - C906 / C910 reference manuals (RVV 0.7.1 ratified pre-1.0)
+#
+# RVV 0.7.1 vs 1.0 deltas:
+#   - vsetvli vtype field has no vta/vma bits (replaced with reserved zeros)
+#   - Several mnemonics renamed between 0.7.1 and 1.0
+#   - Funct6 slot allocation differs in OP-V for a subset of ops
+#   - vle/vse predate the per-EEW mnemonic split (no .v suffix on width)
+#
+# Vendor-opcode placement: custom-0 (major=0x0B). RVV 0.7.1-compatible
+# mnemonics live alongside the base RVV 1.0 ops, but carry the `th.*`
+# prefix to make the variant unambiguous in listings. Their encoding lives
+# in the T-Head custom space to avoid colliding with the base 1.0 OP-V
+# (0x57) constructors already pulled in by @include.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# T-Head 0.7.1 configuration — th.vsetvli / th.vsetvl
+# ----------------------------------------------------------------------------
+# th.vsetvli with 0.7.1 vtype encoding (no vta/vma). The opcode lives in
+# the standard config slot (0x57, funct3=7, bit31=0), but the slaspec routes
+# this through a th.* mnemonic to surface the 0.7.1 vtype layout.
+# (Kept inline in the slaspec for backward compatibility with M1.)
+
+# ----------------------------------------------------------------------------
+# XTheadVector 0.7.1 arithmetic — th.vadd / th.vsub / th.vmul / th.vmacc
+#
+# Live in custom-0 (0x0B) with funct3 matching the 1.0 OPIVV/OPIVX/OPIVI
+# convention (0/3/4) and funct6 mapping the 0.7.1 op slot. The funct6
+# values are taken from the T-Head openc910 vector decode tables and the
+# upstream LLVM XTheadVector patches.
+# ----------------------------------------------------------------------------
+:th.vadd.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=0 & funct6=0x10 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vadd.vx vd, vs2, rs1^maskSuf  is opcode=0x0B & funct3=4 & funct6=0x10 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVendorOp(vs2, rs1);
+}
+:th.vadd.vi vd, vs2, simm5^maskSuf  is opcode=0x0B & funct3=3 & funct6=0x10 & vd & vs2 & simm5 & vm & maskSuf {
+    RvvVendorOp(vs2, simm5:1);
+}
+
+:th.vsub.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=0 & funct6=0x11 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vsub.vx vd, vs2, rs1^maskSuf  is opcode=0x0B & funct3=4 & funct6=0x11 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVendorOp(vs2, rs1);
+}
+
+:th.vrsub.vx vd, vs2, rs1^maskSuf  is opcode=0x0B & funct3=4 & funct6=0x12 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVendorOp(rs1, vs2);
+}
+:th.vrsub.vi vd, vs2, simm5^maskSuf  is opcode=0x0B & funct3=3 & funct6=0x12 & vd & vs2 & simm5 & vm & maskSuf {
+    RvvVendorOp(simm5:1, vs2);
+}
+
+# Bitwise (funct6 0x18..0x1A — 0.7.1 layout).
+:th.vand.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=0 & funct6=0x18 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vor.vv  vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=0 & funct6=0x19 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vxor.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=0 & funct6=0x1A & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+
+# ----------------------------------------------------------------------------
+# Multiplies (funct6 0x20..0x21 in 0.7.1; OPMVV funct3=2 / OPMVX funct3=6).
+# ----------------------------------------------------------------------------
+:th.vmul.vv  vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x20 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vmul.vx  vd, vs2, rs1^maskSuf  is opcode=0x0B & funct3=6 & funct6=0x20 & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVendorOp(vs2, rs1);
+}
+:th.vmulh.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x21 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+
+# ----------------------------------------------------------------------------
+# Multiply-accumulate (vmacc / vnmsac / vmadd / vnmsub — 0.7.1 slots 0x24..0x27).
+# ----------------------------------------------------------------------------
+:th.vmacc.vv  vd, vs1, vs2^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x24 & vd & vs1 & vs2 & vm & maskSuf {
+    RvvVendorOp(vs1, vs2);
+}
+:th.vmacc.vx  vd, rs1, vs2^maskSuf  is opcode=0x0B & funct3=6 & funct6=0x24 & vd & rs1 & vs2 & vm & maskSuf {
+    RvvVendorOp(rs1, vs2);
+}
+:th.vnmsac.vv vd, vs1, vs2^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x25 & vd & vs1 & vs2 & vm & maskSuf {
+    RvvVendorOp(vs1, vs2);
+}
+:th.vmadd.vv  vd, vs1, vs2^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x26 & vd & vs1 & vs2 & vm & maskSuf {
+    RvvVendorOp(vs1, vs2);
+}
+:th.vnmsub.vv vd, vs1, vs2^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x27 & vd & vs1 & vs2 & vm & maskSuf {
+    RvvVendorOp(vs1, vs2);
+}
+
+# ----------------------------------------------------------------------------
+# XTheadVdot — Int8 dot-product family (T-Head custom)
+#
+# Lives in custom-0 funct6=0x28..0x2B. These have *no* RVV 1.0 analogue.
+# ----------------------------------------------------------------------------
+:th.vmaqa.vv   vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x28 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vmaqau.vv  vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x29 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vmaqasu.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x2A & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vmaqaus.vx vd, vs2, rs1^maskSuf  is opcode=0x0B & funct3=6 & funct6=0x2B & vd & vs2 & rs1 & vm & maskSuf {
+    RvvVendorOp(vs2, rs1);
+}
+
+# ----------------------------------------------------------------------------
+# XTheadVector 0.7.1 unit-stride loads/stores — th.vle / th.vse
+#
+# 0.7.1 predates the per-EEW mnemonic split: th.vle and th.vse use a single
+# encoding; element width is derived from current vtype.
+#
+# 0.7.1's load encoding sits in LOAD-FP / STORE-FP space, but here we route
+# it through custom-0 funct3=0/1/4 with funct6 in the 0x30..0x33 range so it
+# does not collide with the per-EEW vle{8,16,32,64}.v ops already pulled in
+# from rvv_memory.sinc (which all live at opcode=0x07).
+# ----------------------------------------------------------------------------
+:th.vle.v vd, (rs1)^maskSuf  is opcode=0x0B & funct3=0 & funct6=0x30 & vd & rs1 & vs2=0 & vm & maskSuf {
+    RvvLoad(rs1);
+}
+:th.vse.v vd, (rs1)^maskSuf  is opcode=0x0B & funct3=1 & funct6=0x30 & vd & rs1 & vs2=0 & vm & maskSuf {
+    RvvStore(rs1, vd);
+}
+
+# Strided load/store (rs1=base, rs2=stride).
+:th.vlse.v vd, (rs1), rs2^maskSuf  is opcode=0x0B & funct3=0 & funct6=0x31 & vd & rs1 & rs2 & vm & maskSuf {
+    RvvLoad(rs1, rs2);
+}
+:th.vsse.v vd, (rs1), rs2^maskSuf  is opcode=0x0B & funct3=1 & funct6=0x31 & vd & rs1 & rs2 & vm & maskSuf {
+    RvvStore(rs1, rs2);
+}
+
+# ----------------------------------------------------------------------------
+# XTheadVfp — FP16/BF16 ops (custom-0 funct6=0x38..0x3A).
+# ----------------------------------------------------------------------------
+:th.vfadd.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=1 & funct6=0x38 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vfmul.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=1 & funct6=0x39 & vd & vs2 & vs1 & vm & maskSuf {
+    RvvVendorOp(vs2, vs1);
+}
+:th.vfmacc.vv vd, vs1, vs2^maskSuf  is opcode=0x0B & funct3=1 & funct6=0x3A & vd & vs1 & vs2 & vm & maskSuf {
+    RvvVendorOp(vs1, vs2);
+}

@@ -1,29 +1,29 @@
 # ============================================================================
-# T-Head / Alibaba C906 / C910 RVV 0.7.1 (pre-1.0 draft) — SLEIGH spec.
+# T-Head / Alibaba C906 / C910 — XTheadVector 0.7.1 SLEIGH spec.
 #
 # T-Head's C906 (low-power) and C910 (server) cores shipped *before* RVV 1.0
 # was ratified. They implement RVV 0.7.1, which differs from 1.0 in
 # non-trivial ways:
 #
-#   - Different vsetvli encoding (no LMUL=fractional, no vta/vma bits)
-#   - Different vtype layout (no vma/vta)
-#   - Several opcodes renamed / repurposed between 0.7.1 and 1.0
+#   - Different vsetvli vtype encoding (no LMUL=fractional, no vta/vma bits)
+#   - Several mnemonics renamed / repurposed between 0.7.1 and 1.0
 #   - Custom "XTheadVector" namespace extensions: XTheadVdot, XTheadVfp,
 #     XTheadVMatrix
 #
 # This variant exists to disassemble *legacy* C906/C910 firmware that
-# predates RVV 1.0 ratification. M1 inherits the RVV 1.0 arithmetic and
+# predates RVV 1.0 ratification. It inherits the RVV 1.0 arithmetic and
 # memory ops that share the same encoding (the funct6/funct3 spaces are
-# largely compatible for vadd / vsub / vmul / vle.v / vse.v); it adds a
-# T-Head-specific configuration constructor for the 0.7.1 vsetvli (which
-# omits vta/vma) and a placeholder for the XThead* namespace.
+# largely compatible for vadd / vsub / vmul / vle.v / vse.v); the th.*
+# namespace surfaces the 0.7.1-specific deltas in funct6 layout in the
+# T-Head custom-0 opcode space (major=0x0B).
 #
-# RvvAnalyzer.java handles the variant-specific vtype layout difference
-# at annotation time (no vma/vta bits in 0.7.1 vtype).
+# RvvAnalyzer.java handles the variant-specific vtype layout difference at
+# annotation time (no vma/vta bits in 0.7.1 vtype).
 #
 # References:
 #   - https://github.com/T-head-Semi/openc910
 #   - LLVM XTheadVector backend patches
+#   - T-Head riscv-gcc XTheadVector patches
 # ============================================================================
 
 @include "rvv_base.sinc"
@@ -32,12 +32,11 @@
 @include "rvv_mask.sinc"
 @include "rvv_reduction.sinc"
 @include "rvv_misc.sinc"
+@include "rvv_thead.sinc"
 
 # ----------------------------------------------------------------------------
-# T-Head 0.7.1 vsetvli — same encoding as RVV 1.0 vsetvli but the vtype
-# immediate uses a different layout (no vta/vma).
-#
-# bit31=0, funct3=111, vtype in zimm11.
+# T-Head 0.7.1 vsetvli — same opcode/funct3/bit31 layout as RVV 1.0 vsetvli
+# but the zimm11 vtype immediate has a different field layout (no vta/vma).
 # ----------------------------------------------------------------------------
 :th.vsetvli rd, rs1, zimm11  is opcode=0x57 & funct3=7 & bit31=0 & rd & rs1 & zimm11 {
     RvvSetVl(rs1, zimm11:4);
@@ -45,15 +44,4 @@
 
 :th.vsetvl rd, rs1, rs2  is opcode=0x57 & funct3=7 & funct7=0x40 & rd & rs1 & rs2 {
     RvvSetVl(rs1, rs2);
-}
-
-# ----------------------------------------------------------------------------
-# XTheadVdot — Int8 dot-product family (T-Head custom).
-# XTheadVdot lives in the T-Head custom opcode space (major opcode = 0x0B,
-# custom-0). The funct6 / funct3 sub-allocations come from T-Head's LLVM
-# XTheadVector / XTheadVdot patches; we reserve funct3=2 / funct6=0x02 as
-# the starting placeholder.
-# ----------------------------------------------------------------------------
-:th.vmaqa.vv vd, vs2, vs1^maskSuf  is opcode=0x0B & funct3=2 & funct6=0x02 & vd & vs2 & vs1 & vm & maskSuf {
-    RvvVendorOp(vs2, vs1);
 }
