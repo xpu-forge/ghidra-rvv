@@ -527,3 +527,60 @@ opcode_hex,funct3,funct6,mnemonic,category,operands,description,source
 0x57,5,0x0F,vfslide1down.vf,misc,"vd,vs2,rs1[,vm]",FP slide down by 1 injecting rs1 FP scalar,RVV 1.0 spec 16.3
 0x57,2,0x14,viota.m,mask,"vd,vs2[,vm]",Iota: prefix-sum over mask (vs1sel=16),RVV 1.0 spec 15.8
 0x57,2,0x14,vid.v,mask,"vd[,vm]",Element index generator (vs1sel=17),RVV 1.0 spec 15.9
+0x0B,4,0x10,sf.vc.x,vendor-sifive,"vs2, vs1, rs1",Vendor sifive extension,SiFive Intelligence SDG
+0x0B,4,0x11,sf.vc.v.x,vendor-sifive,"vd, vs2, rs1",Vendor sifive extension,SiFive Intelligence SDG
+0x0B,0,0x12,sf.vc.vv,vendor-sifive,"vd, vs2, vs1",Vendor sifive extension,SiFive Intelligence SDG
+0x0B,4,0x12,sf.vc.xv,vendor-sifive,"vd, vs2, rs1",Vendor sifive extension,SiFive Intelligence SDG
+0x0B,5,0x12,sf.vc.fv,vendor-sifive,"vd, vs2, vs1",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x20,sf.vqmaccu.4x8x4,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x21,sf.vqmacc.4x8x4,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x22,sf.vqmaccus.4x8x4,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x23,sf.vqmaccsu.4x8x4,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x24,sf.vqmaccu.2x8x2,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x25,sf.vqmacc.2x8x2,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x26,sf.vqmaccus.2x8x2,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,2,0x27,sf.vqmaccsu.2x8x2,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,1,0x30,sf.vfwmacc.4x4x4,vendor-sifive,"vd, vs1, vs2",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,5,0x32,sf.vfnrclip.x.f.qf,vendor-sifive,"vd, vs2, rs1^maskSuf",Vendor sifive extension,SiFive Intelligence SDG
+0x2B,5,0x33,sf.vfnrclip.xu.f.qf,vendor-sifive,"vd, vs2, rs1^maskSuf",Vendor sifive extension,SiFive Intelligence SDG
+0x5B,4,0x00,nds.bclr,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,4,0x01,nds.bset,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,0,0x02,nds.bbc,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,1,0x02,nds.bbs,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,2,0x02,nds.bnec,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,3,0x02,nds.bbsx,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,5,0x10,nds.lea.h,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,5,0x11,nds.lea.w,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,5,0x12,nds.lea.d,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,6,0x14,nds.flmism,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,6,0x15,nds.fmsr,vendor-andes,"rd, rs1",Vendor andes extension,Andes AndeStar V5
+0x5B,6,0x16,nds.ffb,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,6,0x17,nds.ffmism,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,7,0x20,nds.add16.b,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x5B,7,0x21,nds.sub16.b,vendor-andes,"rd, rs1, rs2",Vendor andes extension,Andes AndeStar V5
+0x0B,0,0x10,th.vadd.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,4,0x10,th.vadd.vx,vendor-thead,"vd, vs2, rs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,0,0x11,th.vsub.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,4,0x11,th.vsub.vx,vendor-thead,"vd, vs2, rs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,4,0x12,th.vrsub.vx,vendor-thead,"vd, vs2, rs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,0,0x18,th.vand.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,0,0x19,th.vor.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,0,0x1A,th.vxor.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x20,th.vmul.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,6,0x20,th.vmul.vx,vendor-thead,"vd, vs2, rs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x21,th.vmulh.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x24,th.vmacc.vv,vendor-thead,"vd, vs1, vs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,6,0x24,th.vmacc.vx,vendor-thead,"vd, rs1, vs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x25,th.vnmsac.vv,vendor-thead,"vd, vs1, vs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x26,th.vmadd.vv,vendor-thead,"vd, vs1, vs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x27,th.vnmsub.vv,vendor-thead,"vd, vs1, vs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x29,th.vmaqau.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,2,0x2A,th.vmaqasu.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,6,0x2B,th.vmaqaus.vx,vendor-thead,"vd, vs2, rs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,0,0x30,th.vle.v,vendor-thead,"vd, (rs1)^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,1,0x30,th.vse.v,vendor-thead,"vd, (rs1)^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,0,0x31,th.vlse.v,vendor-thead,"vd, (rs1), rs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,1,0x31,th.vsse.v,vendor-thead,"vd, (rs1), rs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,1,0x38,th.vfadd.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,1,0x39,th.vfmul.vv,vendor-thead,"vd, vs2, vs1^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
+0x0B,1,0x3A,th.vfmacc.vv,vendor-thead,"vd, vs1, vs2^maskSuf",Vendor thead extension,T-Head XTheadVector 0.7.1
