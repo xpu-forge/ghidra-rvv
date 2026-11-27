@@ -5,9 +5,16 @@ A Ghidra processor module for the **RISC-V Vector Extension (RVV 1.0)**,
 the in-flight **RISC-V matrix extensions**, and **vendor-specific RVV
 accelerator variants**.
 
-**Status: Phase 2 complete — M1 family shipped.** `sleigh -a
-data/languages` reports `6 languages successfully compiled` with zero
-errors. Mainline Ghidra's `RISCV` processor module ships *partial*
+**Status: M1–M3 (RVV 1.0 configuration, arithmetic, float, memory,
+mask, reduction and permute families) and M4 vendor extensions for SiFive,
+Andes and T-Head are in; Esperanto and the matrix variant are still
+placeholders.** `sleigh -a data/languages` reports `6 languages successfully
+compiled` with zero errors. `tests/test_ghidra_decode_validation.py` diffs the
+compiled RVV 1.0 grammar against a RISC-V `objdump` on the corpus in
+`tests/corpus/`; its docstring records 92/92 (`m2_arith`) and 66/67
+(`m3_memory`) base-mnemonic matches. That test needs a local Ghidra and
+objdump, skips otherwise, and is not run in CI. The vendor variants have no
+such check. Mainline Ghidra's `RISCV` processor module ships *partial*
 RVV 1.0 coverage — useful for casual disassembly, but missing accurate
 `vsetvli` / `vsetivli` / `vsetvl` semantic tracking, mask-aware operand
 printing, full segment load/store coverage (`vlseg<nf>e<eew>` /
@@ -24,18 +31,18 @@ families. This repository's goals are:
 
 | Variant ID                | Target                                                          | Status   |
 |---------------------------|-----------------------------------------------------------------|----------|
-| `RVV:LE:64:1.0`           | Ratified RVV 1.0 (improvement over mainline)                    | M1 done  |
-| `RVV:LE:64:Sifive`        | SiFive Intelligence X-series (X280, X390, ...)                  | M1 + vendor placeholders |
-| `RVV:LE:64:Andes`         | Andes V5 (AndeStar V5, NX27V, AX45MPV)                          | M1 + vendor placeholders |
-| `RVV:LE:64:Esperanto`     | Esperanto ET-SoC-1 (1088 minion cores)                          | M1 + vendor placeholders |
-| `RVV:LE:64:Thead`         | T-Head / Alibaba C906 / C910 — RVV **0.7.1** pre-1.0 draft      | M1 partial + 0.7.1 vset* |
-| `RVV:LE:64:Matrix`        | RISC-V matrix-extension placeholder (multiple competing specs)  | M1 + matrix placeholders |
+| `RVV:LE:64:1.0`           | Ratified RVV 1.0 (improvement over mainline)                    | M1–M3    |
+| `RVV:LE:64:Sifive`        | SiFive Intelligence X-series (X280, X390, ...)                  | RVV 1.0 + 17 SiFive vendor ops (unvalidated) |
+| `RVV:LE:64:Andes`         | Andes V5 (AndeStar V5, NX27V, AX45MPV)                          | RVV 1.0 + 15 Andes vendor ops (unvalidated) |
+| `RVV:LE:64:Esperanto`     | Esperanto ET-SoC-1 (1088 minion cores)                          | RVV 1.0 + vendor placeholders |
+| `RVV:LE:64:Thead`         | T-Head / Alibaba C906 / C910 — RVV **0.7.1** pre-1.0 draft      | 28 XTheadVector 0.7.1 ops + 0.7.1 vset* (unvalidated) |
+| `RVV:LE:64:Matrix`        | RISC-V matrix-extension placeholder (multiple competing specs)  | RVV 1.0 + matrix placeholders |
 
 ## Features
 
 - **Six language variants** registered in `data/languages/rvv.ldefs`
   (`RVV:LE:64:{1.0,Sifive,Andes,Esperanto,Thead,Matrix}`)
-- **~100 instruction constructors** spread across topic `.sinc` files
+- **About 550 instruction constructors** spread across topic `.sinc` files
   (`rvv_config`, `rvv_alu`, `rvv_float`, `rvv_memory`, `rvv_mask`,
   `rvv_reduction`, `rvv_misc`) plus per-variant vendor extensions
 - **Accurate `vset*` decoding** — `vsetvli` / `vsetivli` / `vsetvl` all
@@ -59,15 +66,18 @@ families. This repository's goals are:
   vfredmax)
 - **Slides / gather / compress** (vslideup, vslidedown, vslide1up,
   vslide1down, vrgather.{vv,vx,vi}, vcompress.vm)
-- **Vendor placeholders** — SiFive Intelligence (`sf.vqmaccdod`,
-  `sf.vqmaccqoq`, `sf.vfwmaccqqq`), Andes (`an.vfaddh`, `an.vfmulh`),
-  Esperanto (`et.vqdot`, `et.vbcast`), T-Head (`th.vmaqa`,
-  `th.vsetvli`, `th.vsetvl`)
+- **Vendor extensions** — SiFive Intelligence (`sf.vc.*`,
+  `sf.vqmacc*`, `sf.vfwmacc.4x4x4`, `sf.vfnrclip.*`) in `rvv_sifive.sinc`,
+  AndeStar V5 (`nds.*`, plus `an.vfaddh` / `an.vfmulh`) in
+  `rvv_andes.sinc`, and XTheadVector 0.7.1 (`th.*`) in `rvv_thead.sinc`.
+  Esperanto (`et.vqdot`, `et.vbcast`) is still a placeholder.
 - **Matrix-extension placeholders** — `mcfg`, `mmul.tile`,
   `mtload.tile`, `mtstore.tile` routed through the
   `RvvMatConfig` / `RvvMatMul` / `RvvMatLoad` / `RvvMatStore` pcodeops
-- **Pytest suite** with 8 tests covering SLEIGH compilation, opcode
-  CSV well-formedness, and synthetic-encoding decode coverage
+- **Pytest suite** with 30 tests covering SLEIGH compilation, opcode
+  CSV well-formedness, synthetic-encoding decode coverage, and objdump
+  comparisons on the assembled corpus (the objdump and Ghidra-headless
+  tests skip when those tools are absent)
 - **Python coverage tooling** — `scripts/decode_coverage.py` and
   `scripts/opcode_frequency.py` walk ELF `.text` sections (or raw
   blobs) at 4-byte boundaries
@@ -125,15 +135,17 @@ ghidra-rvv/
 │   ├── rvv_mask.sinc             # vmand/vmnand/.../vmsbf/vmsif/vmsof/vpopc/vfirst
 │   ├── rvv_reduction.sinc        # vredsum/.../vfredmax
 │   ├── rvv_misc.sinc             # slides / gather / compress
+│   ├── rvv_sifive.sinc           # SiFive Intelligence vendor ops
+│   ├── rvv_andes.sinc            # AndeStar V5 vendor ops
+│   ├── rvv_thead.sinc            # XTheadVector 0.7.1 vendor ops
 │   ├── rvv_1_0.slaspec           # vanilla RVV 1.0 (@includes every topic file)
-│   ├── rvv_sifive.slaspec        # RVV 1.0 + SiFive Intelligence placeholders
-│   ├── rvv_andes.slaspec         # RVV 1.0 + Andes packed-FP16 placeholders
+│   ├── rvv_sifive.slaspec        # RVV 1.0 + SiFive Intelligence ops
+│   ├── rvv_andes.slaspec         # RVV 1.0 + Andes ops
 │   ├── rvv_esperanto.slaspec     # RVV 1.0 + ET-SoC-1 placeholders
-│   ├── rvv_thead.slaspec         # RVV 0.7.1 subset + XTheadVdot placeholder
+│   ├── rvv_thead.slaspec         # RVV 0.7.1 subset + XTheadVector ops
 │   └── rvv_matrix.slaspec        # RVV 1.0 + matrix-extension placeholders
 ├── src/main/java/rvv/
-│   ├── RvvAnalyzer.java          # vset* tracking → SEW/LMUL/VTA/VMA plate comments
-│   └── RvvLoader.java            # placeholder raw loader
+│   └── RvvAnalyzer.java          # vset* tracking → SEW/LMUL/VTA/VMA plate comments
 ├── scripts/
 │   ├── DumpUnknown.java
 │   ├── AnalyzeRvv.java
@@ -146,11 +158,16 @@ ghidra-rvv/
 │   ├── opcode_frequency.py
 │   ├── validate_sleigh.sh
 │   ├── ci_test.sh
+│   ├── validate_against_objdump.sh  # objdump oracle wrapper
+│   ├── dump_ghidra_disasm.sh        # headless Ghidra listing dump
 │   └── generate_sbom.py
 ├── tests/
 │   ├── conftest.py
 │   ├── test_sleigh_compile.py
-│   └── test_decode_coverage.py
+│   ├── test_decode_coverage.py
+│   ├── test_objdump_validation.py       # weak form: corpus vs objdump only
+│   ├── test_ghidra_decode_validation.py # strong form: grammar vs objdump
+│   └── corpus/                          # .s sources and assembled .o objects
 ├── docs/
 │   ├── ENCODING.md               # bit-layout reference
 │   ├── opcodes.csv               # machine-readable opcode table
@@ -159,6 +176,7 @@ ghidra-rvv/
 │   ├── STIG_CHECKLIST.md
 │   └── SUPPLY_CHAIN.md
 ├── PLAN.md                       # M1 → M5 milestone roadmap
+├── PROVENANCE.md                 # validation status
 ├── DEVELOPMENT.md
 ├── README.md (this file)
 ├── build.gradle, ghidra.gradle, settings.gradle, extension.properties

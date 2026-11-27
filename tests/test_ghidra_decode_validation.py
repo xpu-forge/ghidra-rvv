@@ -48,7 +48,7 @@ ALIAS = {
 def _ghidra_dir():
     g = os.environ.get("GHIDRA_INSTALL_DIR")
     if not g:
-        g = "/opt/ghidra_12.0.4_PUBLIC"
+        return None
     return Path(g) if (Path(g) / "support" / "analyzeHeadless").is_file() else None
 
 

@@ -41,9 +41,8 @@ within Ghidra's sandboxed JVM environment.
    (3 bits for vlmul, 3 bits for vsew, 1 bit each for vta/vma).
 2. Plate comments produced by the analyzer use bounded `switch` tables
    with `default` fallbacks rather than format-string substitution.
-3. The placeholder `RvvLoader` deliberately returns an empty
-   `LoadSpec` list so it does not intercept ELF imports — the mainline
-   RISC-V ELF loader retains control of those binaries.
+3. The module ships no loader, so it cannot intercept ELF imports — the
+   mainline RISC-V ELF loader retains control of those binaries.
 4. Vendor-extension placeholder constructors emit opaque `RvvVendorOp`
    pcodeops; they do not synthesise architectural state that could
    confuse downstream analysis.

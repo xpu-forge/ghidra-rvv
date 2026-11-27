@@ -10,7 +10,7 @@
 #       tests/corpus/m1_config.ghidra.txt
 #
 # Environment:
-#   GHIDRA_INSTALL_DIR   path to ghidra (default: /opt/ghidra_12.0.4_PUBLIC)
+#   GHIDRA_INSTALL_DIR   path to ghidra (required)
 #   RVV_VARIANT          language id (default: RVV:LE:64:1.0)
 #
 # Notes:
@@ -31,7 +31,11 @@ fi
 ELF="$1"
 BASELINE="${2:-}"
 
-GHIDRA="${GHIDRA_INSTALL_DIR:-/opt/ghidra_12.0.4_PUBLIC}"
+if [[ -z "${GHIDRA_INSTALL_DIR:-}" ]]; then
+    echo "ERROR: GHIDRA_INSTALL_DIR is not set; point it at a Ghidra install" >&2
+    exit 1
+fi
+GHIDRA="$GHIDRA_INSTALL_DIR"
 VARIANT="${RVV_VARIANT:-RVV:LE:64:1.0}"
 HEADLESS="$GHIDRA/support/analyzeHeadless"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
