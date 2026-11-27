@@ -18,6 +18,11 @@ RISC-V `objdump` on the corpus in `tests/corpus/`. It needs a local Ghidra
 and objdump and skips otherwise; CI does not run it. The vendor variants
 (SiFive, Andes, T-Head, Esperanto, matrix) have no such check.
 
+## Related projects
+
+The licence notice for T-head-Semi/openc910, whose material this repository
+references, is in [NOTICE.md](NOTICE.md).
+
 ## Licence
 
 This module is AGPL-3.0-or-later; see LICENSE.

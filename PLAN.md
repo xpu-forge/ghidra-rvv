@@ -3,7 +3,7 @@
 ## Status
 
 Phase 5 M3 complete.
-Previous milestone: Phase 3 M2 at commit `08f63b5`
+Previous milestone: Phase 3 M2.
 (`Phase 3 M2: full RVV 1.0 vector arith + float family + vendor slaspec
 relocations`). `sleigh -a data/languages` reports **6 languages successfully
 compiled** across all variants (`RVV:LE:64:1.0`, `Sifive`, `Andes`,
@@ -135,7 +135,7 @@ the milestone is marked complete:
 
 ### M2 — Full RVV 1.0 vector arithmetic + float family + vendor slaspec relocations  ✅ COMPLETE (Phase 3)
 
-Landed at commit `08f63b5`.
+Landed.
 
 - **Family**: completed integer ALU coverage (min/max, bitwise, shifts,
   narrowing shifts, divide, merge/move, full multiply, full FMA,

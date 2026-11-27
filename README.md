@@ -32,10 +32,10 @@ families. This repository's goals are:
 | Variant ID                | Target                                                          | Status   |
 |---------------------------|-----------------------------------------------------------------|----------|
 | `RVV:LE:64:1.0`           | Ratified RVV 1.0 (improvement over mainline)                    | M1–M3    |
-| `RVV:LE:64:Sifive`        | SiFive Intelligence X-series (X280, X390, ...)                  | RVV 1.0 + 17 SiFive vendor ops (unvalidated) |
+| `RVV:LE:64:Sifive`        | SiFive Intelligence X-series (X280, X390, ...)                  | RVV 1.0 + 19 SiFive vendor ops (unvalidated) |
 | `RVV:LE:64:Andes`         | Andes V5 (AndeStar V5, NX27V, AX45MPV)                          | RVV 1.0 + 15 Andes vendor ops (unvalidated) |
 | `RVV:LE:64:Esperanto`     | Esperanto ET-SoC-1 (1088 minion cores)                          | RVV 1.0 + vendor placeholders |
-| `RVV:LE:64:Thead`         | T-Head / Alibaba C906 / C910 — RVV **0.7.1** pre-1.0 draft      | 28 XTheadVector 0.7.1 ops + 0.7.1 vset* (unvalidated) |
+| `RVV:LE:64:Thead`         | T-Head / Alibaba C906 / C910 — RVV **0.7.1** pre-1.0 draft      | 29 XTheadVector 0.7.1 ops + 0.7.1 vset* (unvalidated) |
 | `RVV:LE:64:Matrix`        | RISC-V matrix-extension placeholder (multiple competing specs)  | RVV 1.0 + matrix placeholders |
 
 ## Features
@@ -277,6 +277,8 @@ See `docs/REFERENCES.md` for the complete bibliography.
 ## Licence
 
 AGPL-3.0-or-later. Copyright (c) 2026 Christopher Wright.
+
+Third-party licence notices are in [NOTICE.md](NOTICE.md).
 
 Free for academic, personal, and open-source use: use it, modify it, and
 redistribute it, provided you release your changes under the same licence.
